@@ -74,3 +74,24 @@ async def test_converge_defers_busy_and_skips_legacy(root, monkeypatch):
 def test_prepare_dirs(root):
     runtime.prepare_dirs(json.loads(compose(("a", 27910, "x")))["services"])
     assert (root / "state/a/demos").is_dir() and (root / "data/baseq2").is_dir()
+
+
+async def test_prune_images_keeps_current_and_recent(root, monkeypatch):
+    (root / "compose.yml").write_text(json.dumps({"services": {"quake2-a": {"image": "q2-server:cur", "ports": ["1:1/udp"]}}}))
+    calls = []
+
+    async def fake_run(job, *args, **kwargs):
+        calls.append(args)
+        if args[:2] == ("docker", "images"):
+            return 0, "\n".join([
+                "q2-server:cur 2026-11-28 10:00:00 +0000 UTC",
+                "q2-server:old1 2026-11-27 10:00:00 +0000 UTC",
+                "q2-server:old2 2026-11-26 10:00:00 +0000 UTC",
+                "q2-server:old3 2026-11-25 10:00:00 +0000 UTC",
+                "q2-server:old4 2026-11-24 10:00:00 +0000 UTC"])
+        return 0, ""
+
+    monkeypatch.setattr(runtime, "run", fake_run)
+    await runtime.prune_images(None, "q2-server:cur")
+    removed = [a[2] for a in calls if a[:2] == ("docker", "rmi")]
+    assert removed == ["q2-server:old3", "q2-server:old4"]

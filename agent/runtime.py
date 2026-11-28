@@ -306,7 +306,26 @@ async def apply(job: Job, body: dict) -> dict:
     prepare_dirs(services)
     for line in await firewall.ensure([_udp_port(s) for s in services.values()]):
         job.say(line)
-    return await converge(job, body.get("policy", "when-empty"))
+    result = await converge(job, body.get("policy", "when-empty"))
+    await prune_images(job, image["tag"])
+    return result
+
+
+KEEP_OLD_IMAGES = 2
+
+
+async def prune_images(job: Job | None, current: str) -> None:
+    """Keep the current image and the newest KEEP_OLD_IMAGES others (for Redeploy); cap the build cache."""
+    _, output = await run(None, "docker", "images", "q2-server", "--format", "{{.Repository}}:{{.Tag}} {{.CreatedAt}}",
+                          check=False, quiet=True)
+    images = sorted((line.split(" ", 1) for line in output.splitlines() if " " in line), key=lambda x: x[1], reverse=True)
+    in_use = {s.get("image") for s in desired_services().values()} | {current}
+    old = [tag for tag, _ in images if tag not in in_use][KEEP_OLD_IMAGES:]
+    for tag in old:
+        code, _ = await run(None, "docker", "rmi", tag, check=False, quiet=True)
+        if job and code == 0:
+            job.say(f"removed old image {tag}")
+    await run(None, "docker", "builder", "prune", "-f", "--keep-storage", "2gb", check=False, quiet=True)
 
 
 # ---------- legacy takeover ----------
