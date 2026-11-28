@@ -33,6 +33,7 @@ class HostPublic(HostBase):
     agent_version: str
     bootstrapped_at: datetime | None
     alerts_enabled: bool = False
+    agent_outdated: bool = False
 
 
 class TemplateBase(SQLModel):

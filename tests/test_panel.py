@@ -52,7 +52,12 @@ def test_secrets_roundtrip(panel):
 def test_agent_bundle_contents():
     from panel.bootstrap import agent_bundle
 
-    names = tarfile.open(fileobj=io.BytesIO(agent_bundle())).getnames()
+    from panel.bootstrap import agent_version
+
+    archive = tarfile.open(fileobj=io.BytesIO(agent_bundle()))
+    names = archive.getnames()
+    assert archive.extractfile("agent/VERSION").read().decode().strip() == agent_version()
+    assert agent_version().startswith("0.2.0+")
     assert "agent/requirements.txt" in names and "agent/main.py" in names and "q2lib/status.py" in names
     assert not any("__pycache__" in n for n in names)
 

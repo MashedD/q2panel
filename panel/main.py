@@ -117,7 +117,9 @@ def _host(db: Session, host_id: int) -> Host:
 
 
 def _public(host: Host) -> HostPublic:
-    return HostPublic.model_validate(host.model_dump() | {"alerts_enabled": bool(host.alert_webhook_enc)})
+    outdated = bool(host.agent_version) and host.agent_version != bootstrap_mod.agent_version()
+    return HostPublic.model_validate(host.model_dump() | {"alerts_enabled": bool(host.alert_webhook_enc),
+                                                         "agent_outdated": outdated})
 
 
 @app.get("/api/hosts", response_model=list[HostPublic])

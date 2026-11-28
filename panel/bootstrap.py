@@ -1,6 +1,7 @@
 """Install or upgrade the agent on a host over SSH (one-off; everything else goes through the agent)."""
 from __future__ import annotations
 
+import hashlib
 import io
 import tarfile
 from datetime import datetime, timezone
@@ -13,13 +14,30 @@ from .tunnels import AgentUnavailable, connect
 REMOTE_DIR = "/tmp/q2-agent-bootstrap"
 
 
+def _agent_files() -> list:
+    return [path for package in ("agent", "q2lib") for path in sorted((PROJECT_ROOT / package).rglob("*"))
+            if path.is_file() and "__pycache__" not in path.parts and path.name != "VERSION"]
+
+
+def agent_version() -> str:
+    """Version of the agent code in this checkout: base version + hash of its files."""
+    from agent import BASE_VERSION
+
+    digest = hashlib.sha256()
+    for path in _agent_files():
+        digest.update(str(path.relative_to(PROJECT_ROOT)).encode() + b"\0" + path.read_bytes())
+    return f"{BASE_VERSION}+{digest.hexdigest()[:8]}"
+
+
 def agent_bundle() -> bytes:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
-        for package in ("agent", "q2lib"):
-            for path in sorted((PROJECT_ROOT / package).rglob("*")):
-                if path.is_file() and "__pycache__" not in path.parts:
-                    tar.add(path, arcname=str(path.relative_to(PROJECT_ROOT)))
+        for path in _agent_files():
+            tar.add(path, arcname=str(path.relative_to(PROJECT_ROOT)))
+        stamp = agent_version().encode() + b"\n"
+        info = tarfile.TarInfo("agent/VERSION")
+        info.size = len(stamp)
+        tar.addfile(info, io.BytesIO(stamp))
     return buffer.getvalue()
 
 

@@ -28,6 +28,10 @@ ensure_pkg python3
 ensure_pkg python3-venv
 ensure_pkg rclone  # demo uploads to the q2stats R2 bucket
 if ! command -v docker >/dev/null 2>&1; then ensure_pkg docker.io; fi
+# Debian 13 moved the docker command into docker-cli, which docker.io only recommends
+# (and images like Hetzner's don't install recommended packages).
+if ! command -v docker >/dev/null 2>&1; then ensure_pkg docker-cli; fi
+command -v docker >/dev/null 2>&1 || { echo "docker command not found after installing docker.io" >&2; exit 1; }
 systemctl enable --now docker >/dev/null
 if ! docker compose version >/dev/null 2>&1; then
     for candidate in docker-compose-plugin docker-compose-v2 docker-compose; do

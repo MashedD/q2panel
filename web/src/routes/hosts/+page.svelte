@@ -139,7 +139,8 @@
 					<td>{h.provider || '–'}</td>
 					<td>
 						{#if h.agent_version}
-							<span class="badge ok">v{h.agent_version}</span>
+							<span class="badge {h.agent_outdated ? 'warn' : 'ok'}" title={h.agent_outdated ? 'This panel has newer agent code: click Upgrade agent' : 'Agent is up to date'}>v{h.agent_version}</span>
+							{#if h.agent_outdated}<span class="badge warn">update available</span>{/if}
 						{:else}
 							<span class="badge warn">none</span>
 						{/if}
