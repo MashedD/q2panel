@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, select
 
-from . import api, deploy, files_api, render, state
+from . import api, deploy, files_api, monitor_api, render, state
 from . import bootstrap as bootstrap_mod
 from .config import LEGACY_REPO, WEB_BUILD
 from .models import Host, HostBase, HostPublic, session
@@ -39,6 +39,7 @@ app = FastAPI(title="q2panel", lifespan=lifespan)
 app.include_router(api.router)
 app.include_router(deploy.router)
 app.include_router(files_api.router)
+app.include_router(monitor_api.router)
 
 
 @app.middleware("http")

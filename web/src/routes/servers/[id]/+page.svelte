@@ -4,6 +4,8 @@
 	import { api } from '$lib/api.js';
 	import CvarTable from '$lib/CvarTable.svelte';
 	import Commands from '$lib/Commands.svelte';
+	import LiveLog from '$lib/LiveLog.svelte';
+	import RconConsole from '$lib/RconConsole.svelte';
 
 	const id = $derived(page.params.id);
 	let detail = $state(null);
@@ -70,8 +72,24 @@
 		}
 	}
 
+	let restartState = $state('');
+	async function restart(when) {
+		if (restartState !== `confirm-${when}`) return (restartState = `confirm-${when}`);
+		restartState = 'busy';
+		error = message = '';
+		try {
+			const r = await api(`/hosts/${detail.server.host_id}/servers/${detail.server.name}/restart`, { method: 'POST', body: { when } });
+			message = r.deferred ? `${r.players} player(s) online: the server restarts as soon as it is empty.` : 'Restarting…';
+		} catch (e) {
+			error = e.message;
+		}
+		restartState = '';
+	}
+
 	const tabs = [
 		['settings', 'Settings'],
+		['logs', 'Logs'],
+		['console', 'Console'],
 		['commands', 'Commands'],
 		['passwords', 'Passwords'],
 		['general', 'General'],
@@ -83,13 +101,20 @@
 {#if detail}
 	{@const s = detail.server}
 	<div class="row">
-		<div>
+		<div class="title">
 			<a href="/servers" class="muted">← Servers</a>
 			<h1>{s.name}</h1>
 			<p class="sub">
 				{s.mod} on {s.host} · UDP {s.port} · template {s.template ?? 'none'} · {changed} setting{changed === 1 ? '' : 's'} specific to this server
 			</p>
 		</div>
+		<span class="spacer"></span>
+		<button onclick={() => restart('empty')} disabled={restartState === 'busy'} title="Restart once nobody is playing">
+			{restartState === 'confirm-empty' ? 'Sure?' : 'Restart when empty'}
+		</button>
+		<button onclick={() => restart('now')} disabled={restartState === 'busy'} title="Restart immediately; players are reconnected">
+			{restartState === 'confirm-now' ? 'Players will reconnect. Sure?' : 'Restart now'}
+		</button>
 	</div>
 
 	<nav class="tabs">
@@ -109,6 +134,10 @@
 			<a href="/servers/layer/host/{s.host_id}">host</a>{#if s.template_id}, <a href="/servers/layer/template/{s.template_id}">template</a>{/if} settings.
 		</p>
 		<CvarTable rows={detail.cvars} kind="server" refId={String(s.id)} onchange={load} />
+	{:else if tab === 'logs'}
+		<LiveLog hostId={s.host_id} server={s.name} />
+	{:else if tab === 'console'}
+		<RconConsole hostId={s.host_id} server={s.name} />
 	{:else if tab === 'commands'}
 		<p class="muted">Extra console commands for this server only (e.g. <code>addlrconcmd</code>, <code>setmaster</code>). Inherited commands:</p>
 		<pre class="log">{detail.commands.filter((c) => c.source !== 'server').map((c) => `${c.text}    // ${c.source}${c.when === 'pre' ? ', before cvars' : ''}`).join('\n') || '(none)'}</pre>

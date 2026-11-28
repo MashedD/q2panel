@@ -11,6 +11,7 @@ import hmac
 import os
 import shutil
 import socket
+import time
 from pathlib import Path
 
 from contextlib import asynccontextmanager
@@ -21,7 +22,7 @@ from pydantic import BaseModel
 
 from q2lib import status as q2status
 
-from . import AGENT_VERSION, docker_api, files as gamefiles, runtime
+from . import AGENT_VERSION, docker_api, files as gamefiles, monitor, runtime
 
 ROOT = Path(os.environ.get("Q2_ROOT", "/opt/q2"))
 TOKEN_FILE = Path(os.environ.get("Q2_AGENT_TOKEN_FILE", ROOT / "agent" / "token"))
@@ -42,9 +43,11 @@ def require_token(authorization: str = Header(default="")) -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    watcher = asyncio.get_running_loop().create_task(runtime.pending_watcher())
+    loop = asyncio.get_running_loop()
+    tasks = [loop.create_task(runtime.pending_watcher()), loop.create_task(monitor.sampler())]
     yield
-    watcher.cancel()
+    for task in tasks:
+        task.cancel()
 
 
 app = FastAPI(title="q2 agent", version=AGENT_VERSION, dependencies=[Depends(require_token)], lifespan=lifespan)
@@ -119,6 +122,10 @@ async def files() -> dict:
 async def status() -> dict:
     servers = docker_api.game_servers(await docker_api.containers())
     results = await asyncio.gather(*(_query(s) for s in servers))
+    last = monitor.HISTORY[-1] if monitor.HISTORY else {}
+    for server in results:
+        server["cpu"] = (last.get("cpu") or {}).get(server["name"]) if server["project"] == runtime.PROJECT else None
+        server["mem"] = (last.get("mem") or {}).get(server["name"]) if server["project"] == runtime.PROJECT else None
     return {"servers": list(results), "metrics": _metrics()}
 
 
@@ -297,6 +304,72 @@ async def put_settings(body: SettingsBody) -> dict:
     if not 0 <= body.demo_retention_days <= 3650:
         raise HTTPException(422, "demo_retention_days must be 0..3650 (0 keeps demos forever)")
     return runtime.save_settings(body.model_dump())
+
+
+# ---------- logs, rcon, control, metrics ----------
+
+def _server_errors(error: Exception):
+    if isinstance(error, FileNotFoundError):
+        raise HTTPException(404, str(error)) from error
+    raise HTTPException(422, str(error)) from error
+
+
+@app.get("/servers/{name}/logs")
+async def logs(name: str, offset: int | None = None, lines: int = 200) -> dict:
+    try:
+        return await asyncio.to_thread(monitor.read_log, name, offset, min(max(lines, 1), 2000))
+    except (ValueError, FileNotFoundError) as error:
+        _server_errors(error)
+
+
+class RconBody(BaseModel):
+    command: str
+
+
+@app.post("/servers/{name}/rcon")
+async def rcon(name: str, body: RconBody) -> dict:
+    try:
+        return {"output": await monitor.run_rcon(name, body.command.strip())}
+    except (ValueError, FileNotFoundError) as error:
+        _server_errors(error)
+    except OSError as error:
+        raise HTTPException(502, f"server did not answer: {error}") from error
+
+
+class RestartBody(BaseModel):
+    when: str = "now"  # now | empty
+
+
+@app.post("/servers/{name}/restart")
+async def restart(name: str, body: RestartBody) -> dict:
+    try:
+        service = monitor._service(name)
+    except (ValueError, FileNotFoundError) as error:
+        _server_errors(error)
+    service_name = f"quake2-{name}"
+    if body.when == "empty":
+        players = await runtime.players_on(runtime._udp_port(service))
+        if players:
+            pending = runtime._pending()
+            pending[service_name] = {"players": players, "since": time.time(), "restart": True}
+            runtime._save_pending(pending)
+            return {"deferred": True, "players": players}
+    return runtime.start_job("restart", lambda job: _restart(job, service_name)).view()
+
+
+async def _restart(job, service_name):
+    await runtime.run(job, *runtime.compose_args("restart", service_name))
+    return {"restarted": service_name}
+
+
+@app.get("/metrics/containers")
+async def containers_metrics() -> dict:
+    return {"containers": await monitor.container_metrics()}
+
+
+@app.get("/history")
+async def history(since: int = 0) -> dict:
+    return {"points": [p for p in monitor.HISTORY if p["t"] > since]}
 
 
 def run() -> None:

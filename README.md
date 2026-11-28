@@ -59,6 +59,16 @@ After that, don't use the old `./q2` tool on this host: it would restart the old
 - The agent keeps its own `Q2PANEL` iptables chain first in `DOCKER-USER`, so ports of new servers are reachable even
   with the old setup's `Q2PRO-DOCKER` chain in place.
 
+## Day to day
+
+- **Status**: map, players, CPU and RAM of every server, players over the last 24 h.
+- **Server page**: Settings, live **Logs**, rcon **Console** (the password stays on the VPS), Restart now / when empty.
+- **File server**: upload packs (`.pkz`, `.pk3`, `.pak`) and single `.bsp` maps, delete them, **Publish** them for
+  HTTP downloads (the nginx layout of the old setup is kept, gzip off for R1Q2, never an empty `.filelist`), and a
+  report of rotation maps that are missing on the server or not downloadable. Servers load new packs on restart.
+- **Demos**: every server's demos, download through the panel, delete, automatic retention per host.
+- OpenFFA map lists: append `name 0 256 1` (flag 1 = not in the automatic rotation) to make a map vote-only.
+
 ## Development
 
 ```sh

@@ -267,8 +267,10 @@ async def pending_watcher() -> None:
                     pending.pop(name)
                     continue
                 if not await players_on(_udp_port(service)):
+                    action = "restart" if pending[name].get("restart") else "up"
+                    args = compose_args("restart", name) if action == "restart" else compose_args("up", "-d", name)
                     async with _LOCK:
-                        await run(None, *compose_args("up", "-d", name), check=False)
+                        await run(None, *args, check=False)
                     pending.pop(name)
             _save_pending(pending)
         except Exception:  # never let the watcher die

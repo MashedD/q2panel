@@ -1,11 +1,25 @@
 <script>
 	import { onMount } from 'svelte';
 	import { api, bytes } from '$lib/api.js';
+	import Sparkline from '$lib/Sparkline.svelte';
 
 	let data = $state(null);
 	let error = $state('');
 	let loading = $state(false);
 	let updated = $state(null);
+	let history = $state({});
+	let serverIds = $state({});
+
+	async function loadHistory() {
+		try {
+			const data = await api('/history');
+			history = Object.fromEntries(data.hosts.map((h) => [h.host_id, h.points]));
+			serverIds = Object.fromEntries((await api('/servers')).map((s) => [`${s.host_id}/${s.name}`, s.id]));
+		} catch {
+			/* history is optional */
+		}
+	}
+	const series = (hostId, name) => (history[hostId] ?? []).map((p) => ({ t: p.t, v: p.players?.[name] ?? null }));
 
 	async function refresh() {
 		if (loading) return;
@@ -23,8 +37,13 @@
 
 	onMount(() => {
 		refresh();
+		loadHistory();
 		const timer = setInterval(refresh, 5000);
-		return () => clearInterval(timer);
+		const slow = setInterval(loadHistory, 60000);
+		return () => {
+			clearInterval(timer);
+			clearInterval(slow);
+		};
 	});
 
 	const memUsed = (m) => (m ? 1 - m.mem_available / m.mem_total : 0);
@@ -67,9 +86,15 @@
 			{/if}
 		</header>
 		{#if !host.ok}<p class="error">{host.error}</p>{/if}
+		{#if host.servers.some((s) => !s.managed && s.state !== 'running')}
+			<p class="muted small">
+				{host.servers.filter((s) => !s.managed && s.state !== 'running').length} stopped containers from the old deployment are hidden
+				(kept for Give back in <a href="/deploy">Deploy</a>).
+			</p>
+		{/if}
 
 		<div class="grid">
-			{#each host.servers as s (s.container)}
+			{#each host.servers.filter((s) => s.managed || s.state === 'running') as s (s.container)}
 				<article class="server" class:offline={!s.online}>
 					<div class="row">
 						<strong>{s.name}</strong>
@@ -102,8 +127,16 @@
 					{:else}
 						<div class="muted">{s.error ?? s.status}</div>
 					{/if}
-					<div class="muted small">
-						{s.status} · {s.managed ? 'managed by the panel' : 'legacy deployment'}
+					{#if s.cpu != null || s.mem != null}
+						<div class="muted small">CPU {s.cpu ?? '–'}% · RAM {bytes(s.mem)}</div>
+					{/if}
+					<Sparkline points={series(host.host_id, s.name)} />
+					<div class="row small">
+						<span class="muted">{s.status} · {s.managed ? 'managed' : 'legacy'}</span>
+						<span class="spacer"></span>
+						{#if serverIds[`${host.host_id}/${s.name}`] && s.managed}
+							<a href="/servers/{serverIds[`${host.host_id}/${s.name}`]}">Configure</a>
+						{/if}
 					</div>
 				</article>
 			{:else}
@@ -146,7 +179,10 @@
 	}
 	.small {
 		font-size: 12px;
-		margin-top: 6px;
+		margin-top: 4px;
+	}
+	a {
+		color: var(--accent);
 	}
 	table td,
 	table th {

@@ -19,6 +19,14 @@ async def containers(all_: bool = True) -> list[dict]:
         return response.json()
 
 
+async def stats(container_id: str) -> dict:
+    """One-shot stats (includes precpu_stats, so CPU % can be computed)."""
+    async with _client() as client:
+        response = await client.get(f"/containers/{container_id}/stats", params={"stream": "false"}, timeout=15)
+        response.raise_for_status()
+        return response.json()
+
+
 def game_servers(items: list[dict]) -> list[dict]:
     """Containers that publish a UDP port: these are the game servers.
 
