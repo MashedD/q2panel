@@ -10,6 +10,27 @@
 	let error = $state('');
 	let busy = $state({});
 	let results = $state({});
+	let alertForm = $state({});
+
+	async function saveAlerts(host) {
+		results[host.id] = null;
+		try {
+			await api(`/hosts/${host.id}/alerts`, { method: 'PUT', body: { webhook: alertForm[host.id] ?? '' } });
+			results[host.id] = { ok: true, text: alertForm[host.id] ? 'Alerts enabled.' : 'Alerts disabled.' };
+			alertForm[host.id] = undefined;
+			await load();
+		} catch (e) {
+			results[host.id] = { ok: false, text: e.message };
+		}
+	}
+	async function testAlerts(host) {
+		try {
+			await api(`/hosts/${host.id}/alerts/test`, { method: 'POST' });
+			results[host.id] = { ok: true, text: 'Test message sent. Check your Discord channel.' };
+		} catch (e) {
+			results[host.id] = { ok: false, text: e.message };
+		}
+	}
 
 	async function load() {
 		hosts = await api('/hosts');
@@ -122,6 +143,7 @@
 						{:else}
 							<span class="badge warn">none</span>
 						{/if}
+						{#if h.alerts_enabled}<span class="badge ok" title="Discord alerts are on">alerts</span>{/if}
 					</td>
 					<td class="actions">
 						<button onclick={() => run(h, 'health')} disabled={!!busy[h.id]}>Test</button>
@@ -132,12 +154,28 @@
 						>
 							{busy[h.id] === 'bootstrap' ? 'Installing…' : h.agent_version ? 'Upgrade agent' : 'Bootstrap'}
 						</button>
+						<button onclick={() => (alertForm[h.id] = alertForm[h.id] === undefined ? '' : undefined)} disabled={!h.agent_version}
+							title="Discord alerts when a server stops answering or the disk fills up">Alerts</button>
 						<button onclick={() => (form = { ...h })}>Edit</button>
 						<button class="danger" onclick={() => remove(h)}>
 							{busy[h.id] === 'confirm-delete' ? 'Sure?' : 'Delete'}
 						</button>
 					</td>
 				</tr>
+				{#if alertForm[h.id] !== undefined}
+					<tr>
+						<td colspan="6">
+							<form class="row alerts" onsubmit={(e) => { e.preventDefault(); saveAlerts(h); }}>
+								<label class="grow">Discord webhook URL (Server settings → Integrations → Webhooks). Empty disables alerts.
+									<input bind:value={alertForm[h.id]} placeholder="https://discord.com/api/webhooks/…" />
+								</label>
+								<button class="primary" type="submit">Save</button>
+								{#if h.alerts_enabled}<button type="button" onclick={() => testAlerts(h)}>Send test</button>{/if}
+							</form>
+							<p class="muted small">The agent sends alerts itself (also while this panel is closed): a server not answering for 3 minutes, back online, disk under 10% free.</p>
+						</td>
+					</tr>
+				{/if}
 				{#if results[h.id]}
 					<tr>
 						<td colspan="6">
@@ -174,6 +212,12 @@
 	}
 	.small {
 		font-size: 12px;
+	}
+	.alerts {
+		align-items: flex-end;
+	}
+	.grow {
+		flex: 1;
 	}
 	.card {
 		overflow-x: auto;

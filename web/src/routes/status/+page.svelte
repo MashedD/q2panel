@@ -47,6 +47,16 @@
 	});
 
 	const memUsed = (m) => (m ? 1 - m.mem_available / m.mem_total : 0);
+	let copied = $state('');
+	async function copy(text, key) {
+		try {
+			await navigator.clipboard.writeText(text);
+			copied = key;
+			setTimeout(() => (copied = ''), 1500);
+		} catch {
+			/* clipboard not available */
+		}
+	}
 </script>
 
 <div class="row">
@@ -98,7 +108,9 @@
 				<article class="server" class:offline={!s.online}>
 					<div class="row">
 						<strong>{s.name}</strong>
-						<span class="muted">:{s.port ?? '–'}</span>
+						<button class="copy" title="Copy the connect command" onclick={() => copy(`connect ${host.address}:${s.port}`, s.container)}>
+							{copied === s.container ? 'copied' : `:${s.port ?? '–'}`}
+						</button>
 						<span class="spacer"></span>
 						{#if s.online}
 							<span class="badge ok">online</span>
@@ -182,6 +194,16 @@
 		margin-top: 4px;
 	}
 	a {
+		color: var(--accent);
+	}
+	.copy {
+		border: none;
+		background: none;
+		padding: 0 2px;
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.copy:hover {
 		color: var(--accent);
 	}
 	table td,

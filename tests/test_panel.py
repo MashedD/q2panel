@@ -223,3 +223,50 @@ def test_exec_file_values_shown(panel):
     rows = {r["name"]: r for r in c.get(f"/api/servers/{server['id']}").json()["cvars"]}
     assert rows["g_bugs"]["effective"] == "1" and rows["g_bugs"]["file"] == "configs/defaults.cfg"
     assert rows["g_match_time"]["effective"] == "600" and rows["g_match_time"]["source"] == "server"
+
+
+def test_maplists_and_alerts(panel, monkeypatch):
+    c, _ = panel
+    import panel.tunnels as tunnels_mod
+
+    pushed = []
+
+    async def fake_request(host, method, path, timeout=15, **kwargs):
+        if path == "/maps":
+            return {"game": {"q2dm1": "pak1.pak", "newmap": "q2dl-maps-x.pkz"}, "http": ["newmap"], "downloads": {}}
+        if path == "/settings":
+            pushed.append(kwargs["json"])
+            return {}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(tunnels_mod.manager, "request", fake_request)
+    c.get("/login?token=launch-token")
+    host = c.post("/api/hosts", json={"name": "main", "address": "203.0.113.5"}).json()
+    c.post("/api/servers", json={"host_id": host["id"], "name": "ffa1", "mod": "openffa", "port": 27913})
+    c.put("/api/layers/mod/openffa/cvars/g_maps_file", json={"value": "maps"})
+    f = c.post("/api/files", json={"mod": "openffa", "path": "mapcfg/maps.txt", "content": "# rotation\nq2dm1\n"}).json()
+
+    data = c.get(f"/api/hosts/{host['id']}/maplists").json()
+    lst = data["lists"][0]
+    assert lst["servers"] == ["ffa1"] and lst["entries"] == {"q2dm1": "rotation"}
+    assert data["maps"][0] == {"name": "newmap", "source": "q2dl-maps-x.pkz", "http": True}
+
+    c.put(f"/api/maplists/{f['id']}", json={"map": "newmap", "mode": "vote"})
+    c.put(f"/api/maplists/{f['id']}", json={"map": "q2dm1", "mode": "none"})
+    assert c.get(f"/api/files/{f['id']}").json()["content"] == "# rotation\nnewmap 0 256 1\n"
+    assert c.put(f"/api/maplists/{f['id']}", json={"map": "../x", "mode": "vote"}).status_code == 422
+
+    assert c.put(f"/api/hosts/{host['id']}/alerts", json={"webhook": "http://x"}).status_code == 422
+    assert c.put(f"/api/hosts/{host['id']}/alerts", json={"webhook": "https://discord.com/api/webhooks/1/a"}).json() == {"alerts_enabled": True}
+    assert pushed[-1] == {"alert_webhook": "https://discord.com/api/webhooks/1/a"}
+    assert c.get("/api/hosts").json()[0]["alerts_enabled"] is True
+
+
+def test_database_backup(panel):
+    c, p = panel
+    c.get("/login?token=launch-token")
+    c.post("/api/hosts", json={"name": "main", "address": "203.0.113.5"})
+    target = p.main.backup_database()
+    import sqlite3
+
+    assert sqlite3.connect(target).execute("select name from host").fetchall() == [("main",)]

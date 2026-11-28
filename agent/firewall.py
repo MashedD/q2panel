@@ -1,16 +1,19 @@
-"""Open the UDP ports of panel-managed servers in Docker's DOCKER-USER hook.
+"""Firewall for Docker-published ports (they bypass UFW), in Docker's DOCKER-USER hook.
 
-Docker-published ports bypass UFW; the old quake2-server setup adds a Q2PRO-DOCKER
-chain to DOCKER-USER that accepts only its own ports and drops everything else.
-We keep our own Q2PANEL chain as the first rule of DOCKER-USER, accepting our ports
-and returning everything else to the following rules, so new servers are reachable
-without touching the old chain. The old helper re-inserts itself at the top when
-Docker restarts, so `ensure` is also run periodically.
+Our Q2PANEL chain is kept as the first rule of DOCKER-USER:
+  - replies to container traffic are accepted,
+  - the UDP ports of panel-managed servers are accepted,
+  - any other new connection arriving on the public interface is dropped, so a
+    container port published by mistake is not reachable from the internet,
+  - everything else (container egress, local traffic) returns to Docker's rules.
+It replaces the Q2PRO-DOCKER chain of the old quake2-server setup. `ensure` also
+runs periodically, because Docker may rebuild DOCKER-USER when it restarts.
 """
 from __future__ import annotations
 
 import asyncio
 import os
+import re
 import shutil
 
 CHAIN = "Q2PANEL"
@@ -27,7 +30,11 @@ async def _ensure_one(binary: str, ports: list[int]) -> str:
     if code != 0:
         return f"{binary}: no DOCKER-USER chain, skipped"
     await _cmd(binary, "-w", "-N", CHAIN)
-    desired = [f"-A {CHAIN} -p udp -m conntrack --ctstate NEW,ESTABLISHED --ctorigdstport {p} -j ACCEPT" for p in sorted(set(ports))]
+    desired = [f"-A {CHAIN} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"]
+    desired += [f"-A {CHAIN} -p udp -m conntrack --ctstate NEW,ESTABLISHED --ctorigdstport {p} -j ACCEPT" for p in sorted(set(ports))]
+    wan = await wan_interface(binary)
+    if wan:
+        desired.append(f"-A {CHAIN} -i {wan} -j DROP")
     desired.append(f"-A {CHAIN} -j RETURN")
     _, current = await _cmd(binary, "-w", "-S", CHAIN)
     if [line for line in current.splitlines() if line.startswith("-A ")] != desired:
@@ -42,6 +49,18 @@ async def _ensure_one(binary: str, ports: list[int]) -> str:
         await _cmd(binary, "-w", "-I", "DOCKER-USER", "1", "-j", CHAIN)
         return f"{binary}: hook (re)installed for ports {sorted(set(ports))}"
     return f"{binary}: ok"
+
+
+async def wan_interface(binary: str = "iptables") -> str | None:
+    """The interface of the default route (the public one), or None if unknown."""
+    family = "-6" if binary == "ip6tables" else "-4"
+    code, out = await _cmd("ip", family, "route", "show", "default")
+    parts = out.split()
+    if code == 0 and "dev" in parts:
+        name = parts[parts.index("dev") + 1]
+        if re.fullmatch(r"[A-Za-z0-9_.:-]+", name):
+            return name
+    return None
 
 
 async def ensure(ports: list[int]) -> list[str]:

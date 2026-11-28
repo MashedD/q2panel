@@ -14,12 +14,16 @@ compares the result with what the agent reports, and deploys it on request.
 ```sh
 ./q2panel            # builds the UI on first run and opens the browser
 ./q2panel --rebuild  # rebuild the UI
+./q2panel install    # start the panel on login (systemd user service) + "Q2 Panel" in the app menu
+./q2panel open       # open it in the browser when it already runs
+./q2panel uninstall
 ```
 
-The panel listens on 127.0.0.1 only. It lets you in only through the link with a token that it prints at startup.
+The panel listens on 127.0.0.1 only and lets you in only through the login link, whose token is kept in
+`~/.config/q2panel/token` (so the link can be bookmarked).
 
 Data:
-- database: `~/.local/share/q2panel/panel.db`
+- database: `~/.local/share/q2panel/panel.db`, with daily copies in `~/.local/share/q2panel/backups/` (14 kept)
 - key that encrypts the passwords stored in the panel: `~/.config/q2panel/key` (back it up together with the database)
 
 ## Configuration model
@@ -45,7 +49,9 @@ Data:
    the new one on the same port. If the new one does not answer within 40 s, the old container is started again.
    **Give back** undoes a takeover.
 
-After that, don't use the old `./q2` tool on this host: it would restart the old containers.
+After that, don't use the old `./q2` tool on this host: it would restart the old containers. Once every server runs
+fine, `scripts/remove-legacy-deployment.sh` removes the old containers, images, timers, firewall chain and directory
+(keeping a backup in `/opt/q2/backup`).
 
 ## Deploying
 
@@ -67,7 +73,11 @@ After that, don't use the old `./q2` tool on this host: it would restart the old
   HTTP downloads (the nginx layout of the old setup is kept, gzip off for R1Q2, never an empty `.filelist`), and a
   report of rotation maps that are missing on the server or not downloadable. Servers load new packs on restart.
 - **Demos**: every server's demos, download through the panel, delete, automatic retention per host.
-- OpenFFA map lists: append `name 0 256 1` (flag 1 = not in the automatic rotation) to make a map vote-only.
+- **File server → Edit map lists**: search every map on the host and put it in a rotation, make it vote-only
+  (OpenFFA flag 1) or remove it, per list. Deploy applies the lists.
+- **Hosts → Alerts**: a Discord webhook per host. The agent itself posts when a server stops answering for 3 minutes,
+  comes back, or the disk drops under 10% free, so alerts work while the panel is closed.
+- Game logs on the VPS are rotated hourly once over 50 MB (14 kept).
 
 ## Development
 

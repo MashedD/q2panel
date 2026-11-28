@@ -5,8 +5,8 @@ import asyncio
 import hmac
 import json
 import os
+import pathlib
 import re
-import secrets as pysecrets
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 
 from . import api, deploy, files_api, monitor_api, render, state
 from . import bootstrap as bootstrap_mod
+from . import config
 from .config import LEGACY_REPO, WEB_BUILD
 from .models import Host, HostBase, HostPublic, session
 from .tunnels import AgentUnavailable
@@ -23,15 +24,46 @@ from .tunnels import manager as tunnels
 
 HOST_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 COOKIE = "q2panel"
-LAUNCH_TOKEN = os.environ.get("Q2PANEL_TOKEN") or pysecrets.token_urlsafe(32)
+LAUNCH_TOKEN = config.launch_token()
 PORT = int(os.environ.get("Q2PANEL_PORT", "8770"))
 
 
 
 
+def backup_database() -> pathlib.Path | None:
+    """Daily copy of the panel database (sqlite online backup); keeps the newest BACKUPS_KEEP."""
+    import sqlite3
+    from datetime import date
+
+    source = config.DATA_DIR / "panel.db"
+    if not source.exists():
+        return None
+    folder = config.DATA_DIR / "backups"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    target = folder / f"panel-{date.today().isoformat()}.db"
+    if not target.exists():
+        with sqlite3.connect(source) as src, sqlite3.connect(target) as dst:
+            src.backup(dst)
+        target.chmod(0o600)
+    for old in sorted(folder.glob("panel-*.db"))[:-config.BACKUPS_KEEP]:
+        old.unlink()
+    return target
+
+
+async def _backup_loop():
+    while True:
+        try:
+            await asyncio.to_thread(backup_database)
+        except Exception:  # a failed backup must not take the panel down
+            pass
+        await asyncio.sleep(6 * 3600)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    task = asyncio.get_running_loop().create_task(_backup_loop())
     yield
+    task.cancel()
     await tunnels.close()
 
 
@@ -84,9 +116,13 @@ def _host(db: Session, host_id: int) -> Host:
     return host
 
 
+def _public(host: Host) -> HostPublic:
+    return HostPublic.model_validate(host.model_dump() | {"alerts_enabled": bool(host.alert_webhook_enc)})
+
+
 @app.get("/api/hosts", response_model=list[HostPublic])
 def list_hosts(db: Session = Depends(session)):
-    return db.exec(select(Host).order_by(Host.name)).all()
+    return [_public(h) for h in db.exec(select(Host).order_by(Host.name)).all()]
 
 
 @app.post("/api/hosts", response_model=HostPublic)

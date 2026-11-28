@@ -66,3 +66,30 @@ def test_history_persists(client):
     monitor.load_history()
     assert [p["players"] for p in monitor.HISTORY] == [{"ffa1": 2}]
     monitor.HISTORY.clear()
+
+
+async def test_alerts(client, monkeypatch):
+    from agent import alerts
+
+    sent = []
+
+    async def fake_send(text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(alerts, "send", fake_send)
+    alerts._failures.clear()
+    alerts._down.clear()
+    down = {"players": {"ffa1": None, "ffa2": 0}}
+    for _ in range(alerts.DOWN_AFTER + 2):
+        await alerts.evaluate(down)
+    assert len([m for m in sent if "ffa1" in m]) == 1 and "not answered" in sent[0]
+    await alerts.evaluate({"players": {"ffa1": 3}})
+    assert "back online" in sent[-1]
+
+
+def test_settings_webhook_validation(client):
+    c, _ = client
+    assert c.put("/settings", json={"alert_webhook": "http://insecure"}, headers=H).status_code == 422
+    saved = c.put("/settings", json={"alert_webhook": "https://discord.com/api/webhooks/1/x"}, headers=H).json()
+    assert saved["alert_webhook"] is True and saved["demo_retention_days"] == 30

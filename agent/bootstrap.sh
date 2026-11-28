@@ -75,11 +75,44 @@ RestartSec=3
 WantedBy=multi-user.target
 UNIT
 
+# Game logs grow forever (logfile 2 appends): rotate them hourly when over 50 MB, keep 14.
+cat > /etc/logrotate.d/q2-panel <<'ROTATE'
+/opt/q2/state/*/logs/*.log {
+    maxsize 50M
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+ROTATE
+cat > /etc/systemd/system/q2-logrotate.service <<'UNIT'
+[Unit]
+Description=Rotate q2 game logs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate /etc/logrotate.d/q2-panel
+UNIT
+cat > /etc/systemd/system/q2-logrotate.timer <<'UNIT'
+[Unit]
+Description=Rotate q2 game logs hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 # Remove the container-based agent from earlier versions, if present.
 docker rm -f q2-agent >/dev/null 2>&1 || true
 
 systemctl daemon-reload
 systemctl enable q2-agent >/dev/null
+systemctl enable --now q2-logrotate.timer >/dev/null 2>&1 || true
 systemctl restart q2-agent
 
 for _ in $(seq 1 20); do

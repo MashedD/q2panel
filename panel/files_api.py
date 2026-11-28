@@ -195,3 +195,80 @@ async def set_retention(host_id: int, body: Retention, db: Session = Depends(ses
     db.add(host)
     db.commit()
     return {"demo_retention_days": host.demo_retention_days}
+
+
+# ---------- map lists (rotation / vote-only) ----------
+
+def _list_kind(mod: str, path: str) -> str | None:
+    if mod == "openffa" and path.startswith("mapcfg/") and path.endswith(".txt"):
+        return "openffa"  # name [min max flags weight]; flag 1 = vote only
+    if mod == "opentdm" and path == "maps.txt":
+        return "plain"  # random start map list
+    return None
+
+
+def _entries(kind: str, content: str) -> dict[str, str]:
+    result = {}
+    for line in content.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped[0] in "#/":
+            continue
+        parts = stripped.split()
+        flags = int(parts[3]) if kind == "openffa" and len(parts) > 3 and parts[3].lstrip("-").isdigit() else 0
+        result[parts[0].lower()] = "vote" if flags & 1 else "rotation"
+    return result
+
+
+@router.get("/hosts/{host_id}/maplists")
+async def maplists(host_id: int, db: Session = Depends(session)):
+    from .models import ModFile
+
+    host = _host(db, host_id)
+    agent = await _agent(host, "GET", "/maps", timeout=60)
+    http = set(agent["http"])
+    lists = []
+    rows = db.exec(select(ModFile).where((ModFile.host_id == None) | (ModFile.host_id == host_id))).all()  # noqa: E711
+    used = {(s.mod, s.random_maps_file) for s in db.exec(select(Server).where(Server.host_id == host_id)).all()}
+    for row in sorted(rows, key=lambda r: (r.mod, r.path)):
+        kind = _list_kind(row.mod, row.path)
+        if not kind:
+            continue
+        servers = []
+        for server in db.exec(select(Server).where(Server.host_id == host_id, Server.mod == row.mod)).all():
+            cvars, _ = render.resolve(state.server_spec(db, server))
+            maps_file = cvars.get("g_maps_file", {}).get("value")
+            if (kind == "openffa" and row.path == f"mapcfg/{maps_file}.txt") or (kind == "plain" and (row.mod, row.path) in used):
+                servers.append(server.name)
+        lists.append({"file_id": row.id, "mod": row.mod, "path": row.path, "kind": kind, "servers": sorted(servers),
+                      "entries": _entries(kind, row.content)})
+    maps = [{"name": name, "source": source, "http": name in http} for name, source in sorted(agent["game"].items())]
+    return {"maps": maps, "lists": lists}
+
+
+class MapListChange(BaseModel):
+    map: str
+    mode: str  # rotation | vote | none
+
+
+@router.put("/maplists/{file_id}")
+def change_maplist(file_id: int, body: MapListChange, db: Session = Depends(session)):
+    from .models import ModFile
+
+    row = db.get(ModFile, file_id)
+    kind = _list_kind(row.mod, row.path) if row else None
+    if not kind:
+        raise HTTPException(404, "not a map list")
+    name = body.map.strip().lower()
+    if not re.fullmatch(r"[a-z0-9_\-+!.]{1,60}", name):
+        raise HTTPException(422, "invalid map name")
+    if body.mode not in ("rotation", "vote", "none") or (kind == "plain" and body.mode == "vote"):
+        raise HTTPException(422, "invalid mode for this list")
+    lines = [l for l in row.content.splitlines() if not (l.strip() and l.strip()[0] not in "#/" and l.split()[0].lower() == name)]
+    if body.mode == "rotation":
+        lines.append(name)
+    elif body.mode == "vote":
+        lines.append(f"{name} 0 256 1")
+    row.content = "\n".join(lines) + "\n"
+    db.add(row)
+    db.commit()
+    return {"map": name, "mode": body.mode, "entries": len(_entries(kind, row.content))}

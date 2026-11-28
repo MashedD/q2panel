@@ -8,6 +8,8 @@ class FakeIptables:
         self.chains = {"DOCKER-USER": ["-A DOCKER-USER -j Q2PRO-DOCKER", "-A DOCKER-USER -j RETURN"]}
 
     async def __call__(self, binary, w, *args):
+        if binary == "ip":
+            return 0, "default via 203.0.113.1 dev ens3 proto dhcp"
         op, chain, *rest = args
         if op in ("-L", "-S"):
             if chain not in self.chains:
@@ -38,8 +40,9 @@ async def test_firewall_hook_stays_first(monkeypatch):
     monkeypatch.setattr(firewall, "_cmd", fake)
     assert "installed" in await firewall._ensure_one("iptables", [27916, 27910])
     assert fake.chains["DOCKER-USER"][0] == "-A DOCKER-USER -j Q2PANEL"
-    assert fake.chains["Q2PANEL"][0].endswith("--ctorigdstport 27910 -j ACCEPT")
-    assert fake.chains["Q2PANEL"][-1] == "-A Q2PANEL -j RETURN"
+    assert fake.chains["Q2PANEL"][0] == "-A Q2PANEL -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"
+    assert fake.chains["Q2PANEL"][1].endswith("--ctorigdstport 27910 -j ACCEPT")
+    assert fake.chains["Q2PANEL"][-2:] == ["-A Q2PANEL -i ens3 -j DROP", "-A Q2PANEL -j RETURN"]
     assert await firewall._ensure_one("iptables", [27910, 27916]) == "iptables: ok"
     # the old helper re-inserts itself on top after a Docker restart
     fake.chains["DOCKER-USER"].insert(0, "-A DOCKER-USER -j Q2PRO-DOCKER")

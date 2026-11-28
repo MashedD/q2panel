@@ -152,8 +152,11 @@ async def sampler() -> None:
     load_history()
     while True:
         try:
-            await sample()
+            point = await sample()
             save_history()
+            from . import alerts
+
+            await alerts.evaluate(point)
         except Exception:  # keep sampling even if Docker hiccups
             pass
         await asyncio.sleep(60)

@@ -22,6 +22,7 @@ class HostBase(SQLModel):
 class Host(HostBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
     agent_token_enc: str = ""
+    alert_webhook_enc: str = ""
     agent_version: str = ""
     bootstrapped_at: datetime | None = None
 
@@ -30,6 +31,7 @@ class HostPublic(HostBase):
     id: int
     agent_version: str
     bootstrapped_at: datetime | None
+    alerts_enabled: bool = False
 
 
 class TemplateBase(SQLModel):

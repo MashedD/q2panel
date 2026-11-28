@@ -270,7 +270,9 @@ async def setup_downloads() -> dict:
 
 @app.get("/demos")
 async def demos() -> dict:
-    return {"demos": await asyncio.to_thread(gamefiles.list_demos), "settings": runtime.settings()}
+    settings = runtime.settings()
+    return {"demos": await asyncio.to_thread(gamefiles.list_demos),
+            "settings": {**settings, "alert_webhook": bool(settings.get("alert_webhook"))}}
 
 
 @app.get("/demos/{server}/{name}")
@@ -296,14 +298,28 @@ async def delete_demo(server: str, name: str) -> dict:
 
 
 class SettingsBody(BaseModel):
-    demo_retention_days: int = 30
+    demo_retention_days: int | None = None
+    alert_webhook: str | None = None  # "" disables alerts
 
 
 @app.put("/settings")
 async def put_settings(body: SettingsBody) -> dict:
-    if not 0 <= body.demo_retention_days <= 3650:
+    from . import alerts
+
+    values = body.model_dump(exclude_none=True)
+    if "demo_retention_days" in values and not 0 <= values["demo_retention_days"] <= 3650:
         raise HTTPException(422, "demo_retention_days must be 0..3650 (0 keeps demos forever)")
-    return runtime.save_settings(body.model_dump())
+    if values.get("alert_webhook") and not alerts.WEBHOOK.fullmatch(values["alert_webhook"]):
+        raise HTTPException(422, "alert_webhook must be an https URL")
+    saved = runtime.save_settings(values)
+    return {**saved, "alert_webhook": bool(saved.get("alert_webhook"))}
+
+
+@app.post("/alerts/test")
+async def test_alert() -> dict:
+    from . import alerts
+
+    return {"sent": await alerts.send("✅ test alert from the q2 panel")}
 
 
 # ---------- logs, rcon, control, metrics ----------

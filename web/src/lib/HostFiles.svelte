@@ -139,7 +139,11 @@
 		</div>
 
 		<div class="box">
-			<strong>Map rotations</strong>
+			<div class="row">
+				<strong>Map rotations</strong>
+				<span class="spacer"></span>
+				<a class="btn" href="/files/maps?host={host.id}">Edit map lists →</a>
+			</div>
 			<table>
 				<thead><tr><th>Server</th><th>Maps</th><th>Status</th></tr></thead>
 				<tbody>
@@ -281,6 +285,10 @@
 	}
 	.small {
 		font-size: 12px;
+	}
+	a.btn {
+		text-decoration: none;
+		font-size: 14px;
 	}
 	button.link {
 		border: none;

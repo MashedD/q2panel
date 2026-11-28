@@ -63,3 +63,30 @@ async def history(db: Session = Depends(session)):
         except (AgentUnavailable, httpx.HTTPError) as error:
             return {"host_id": host.id, "host": host.name, "points": [], "error": str(error)}
     return {"hosts": await asyncio.gather(*(one(h) for h in hosts))}
+
+
+class AlertBody(BaseModel):
+    webhook: str  # "" disables alerts
+
+
+@router.put("/hosts/{host_id}/alerts")
+async def set_alerts(host_id: int, body: AlertBody, db: Session = Depends(session)):
+    from . import secrets
+
+    host = _host(db, host_id)
+    webhook = body.webhook.strip()
+    if webhook and not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?/\S*", webhook):
+        raise HTTPException(422, "use the https webhook URL from Discord (Server settings → Integrations → Webhooks)")
+    await _agent(host, "PUT", "/settings", json={"alert_webhook": webhook})
+    host.alert_webhook_enc = secrets.encrypt(webhook) if webhook else ""
+    db.add(host)
+    db.commit()
+    return {"alerts_enabled": bool(webhook)}
+
+
+@router.post("/hosts/{host_id}/alerts/test")
+async def test_alerts(host_id: int, db: Session = Depends(session)):
+    result = await _agent(_host(db, host_id), "POST", "/alerts/test")
+    if not result.get("sent"):
+        raise HTTPException(502, "the webhook did not accept the message; check the URL")
+    return result
