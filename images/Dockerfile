@@ -37,7 +37,9 @@ RUN set -eux; \
     fetch opentdm "$OPENTDM_REPO" "$OPENTDM_COMMIT"; \
     fetch openffa "$OPENFFA_REPO" "$OPENFFA_COMMIT"
 
-RUN meson setup q2pro/builddir q2pro --buildtype=release -Dsystem-wide=false -Danticheat-server=true \
+# packetdup-hack: players with packet loss can ask for duplicate packets ('packetdup N',
+# up to sv_packetdup_hack). Off by default in Q2PRO, so it must be enabled here.
+RUN meson setup q2pro/builddir q2pro --buildtype=release -Dsystem-wide=false -Danticheat-server=true -Dpacketdup-hack=true \
     && meson compile -C q2pro/builddir \
     && strip --strip-unneeded q2pro/builddir/gamex86_64.so q2pro/builddir/q2proded
 RUN make -C q2admin -j"$(nproc)" && strip --strip-unneeded q2admin/gamex86_64-q2admin-*.so

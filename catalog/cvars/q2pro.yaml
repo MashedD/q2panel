@@ -20,7 +20,7 @@ cvars:
   - {name: sv_min_rate, type: int, default: 100, min: 100, category: Network, restart: none, desc: Lower limit for a client's rate setting (bytes per second).}
   - {name: sv_lan_force_rate, type: bool, default: 0, category: Network, restart: none, desc: Force maximum rate for clients on the LAN.}
   - {name: sv_calcpings_method, type: enum, default: 2, options: [0, 1, 2], category: Network, restart: none, desc: "How pings are calculated: 0 none, 1 average, 2 minimum (most stable)."}
-  - {name: sv_packetdup_hack, type: int, default: 0, min: 0, max: 4, category: Network, restart: none, desc: Send up to this many duplicate packets to clients with packet loss (packetdup userinfo).}
+  - {name: sv_packetdup_hack, type: int, default: 0, min: 0, max: 4, category: Network, restart: none, desc: "Most duplicate packets a player may request with the 'packetdup N' console command (helps with packet loss). Needs a Q2PRO build with packetdup-hack, which the panel's image has."}
   - {name: sv_allow_nodelta, type: bool, default: 1, category: Network, restart: none, desc: Allow clients to request uncompressed (nodelta) frames instead of kicking them.}
   - {name: sv_ghostime, type: int, default: 6, min: 0, category: Network, restart: none, desc: Seconds a connecting client may stay silent before it is dropped.}
   - {name: sv_force_reconnect, type: string, default: "", category: Network, restart: none, desc: "Server address clients must reconnect to (forces a reconnect through the real address, defeats some proxies)."}
