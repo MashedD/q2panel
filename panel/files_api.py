@@ -97,7 +97,10 @@ def rotations(db: Session, host: Host) -> dict[str, dict[str, list[str]]]:
             if maps_file:
                 candidates.append(f"mapcfg/{maps_file}.txt")
         if server.mod == "opentdm":
-            candidates.append("maps.txt")
+            # Votes are limited to g_maplistfile; without one every map may be voted, so maps.txt
+            # (the usual rotation list) is the best guess of what gets played.
+            maplist = cvars.get("g_maplistfile", {}).get("value")
+            candidates.append(maplist or "maps.txt")
             smart = cvars.get("g_smartmapfile", {}).get("value")
             if smart:
                 candidates.append(smart)
