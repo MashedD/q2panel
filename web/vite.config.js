@@ -1,0 +1,8 @@
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [sveltekit()],
+	// Dev mode: proxy the API to a running panel (log in once at :8770 first).
+	server: { proxy: { '/api': { target: 'http://127.0.0.1:8770', changeOrigin: true } } }
+});

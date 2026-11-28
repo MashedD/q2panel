@@ -1,0 +1,94 @@
+component: opentdm
+cvars:
+  # --- Match ---
+  - {name: g_gamemode, type: enum, default: 0, options: [0, 1, 2], labels: [TDM, Instagib TDM, Duel], category: Match, restart: map, desc: "Game mode: 0 team deathmatch, 1 instagib TDM, 2 duel (1v1)."}
+  - {name: g_match_time, type: int, default: 600, min: 0, category: Match, restart: none, desc: Match length in seconds.}
+  - {name: g_match_countdown, type: int, default: 15, min: 0, category: Match, restart: none, desc: Countdown in seconds after all players are ready.}
+  - {name: g_overtime, type: int, default: 60, min: 0, category: Match, restart: none, desc: Overtime length in seconds (with g_tie_mode 1).}
+  - {name: g_tie_mode, type: enum, default: 1, options: [0, 1, 2], category: Match, restart: none, desc: "On a tie: 0 the match ends in a tie, 1 overtime, 2 sudden death."}
+  - {name: g_intermission_time, type: int, default: 5, min: 0, category: Match, restart: none, desc: Seconds of intermission after a match.}
+  - {name: g_max_players_per_team, type: int, default: 4, min: 1, category: Match, restart: none, desc: Players allowed on each team.}
+  - {name: g_tdm_allow_pick, type: bool, default: 0, category: Match, restart: none, desc: Captains may pick players directly without the player accepting.}
+  - {name: g_highlight_captain, type: bool, default: 0, category: Match, restart: none, desc: Mark team captains with * on the scoreboard.}
+  - {name: g_auto_rejoin_match, type: bool, default: 1, category: Match, restart: none, desc: Put players back on their teams after a match.}
+  - {name: g_auto_rejoin_map, type: bool, default: 1, category: Match, restart: none, desc: Put players back on their teams after a map change.}
+  - {name: g_max_timeout, type: int, default: 300, min: 0, category: Match, restart: none, desc: Longest timeout in seconds.}
+  - {name: g_timeout_limit, type: int, default: 2, min: 0, category: Match, restart: none, desc: Timeouts each team may call per match. 0 = unlimited.}
+  - {name: g_1v1_timeout, type: int, default: 60, min: 0, category: Match, restart: none, desc: "Duel: seconds a player may be gone before forfeiting."}
+  - {name: g_1v1_spawn_mode, type: enum, default: 1, options: [0, 1, 2], category: Match, restart: none, desc: "Duel spawns: 0 original (bugged), 1 random avoiding the opponent, 2 random."}
+  - {name: g_ready_attention, type: bool, default: 0, category: Match, restart: none, desc: Play an attention sound when someone becomes ready.}
+  - {name: g_force_screenshot, type: bool, default: 0, category: Match, restart: none, desc: Make players take a screenshot at intermission.}
+  - {name: g_force_record, type: bool, default: 0, category: Match, restart: none, desc: Make players record a client demo of each match.}
+
+  # --- Gameplay ---
+  - {name: g_tdmflags, type: int, default: 1040, category: Gameplay, restart: none, desc: "dmflags used during TDM matches (1040 = force respawn + instant items)."}
+  - {name: g_itdmflags, type: int, default: 142427, category: Gameplay, restart: none, desc: dmflags used during instagib TDM matches.}
+  - {name: g_1v1flags, type: int, default: 1040, category: Gameplay, restart: none, desc: dmflags used during duels.}
+  - {name: g_itemflags, type: int, default: 0, category: Gameplay, restart: none, desc: "Bitmask of weapons/items removed from the map (512 = no BFG)."}
+  - {name: g_powerupflags, type: int, default: 0, category: Gameplay, restart: none, desc: Bitmask of powerups removed from the map.}
+  - {name: g_tdm_spawn_mode, type: enum, default: 1, options: [0, 1, 2], category: Gameplay, restart: none, desc: "TDM spawns: 0 original (bugged), 1 random avoiding the closest, 2 random."}
+  - {name: g_respawn_time, type: int, default: 5, min: 0, category: Gameplay, restart: none, desc: Seconds before a dead player is forced to respawn.}
+  - {name: g_fast_weap_switch, type: bool, default: 0, category: Gameplay, restart: none, desc: Skip the weapon lower/raise animation.}
+  - {name: g_teleporter_nofreeze, type: bool, default: 0, category: Gameplay, restart: none, desc: Keep velocity through teleporters instead of freezing.}
+  - {name: g_bugs, type: enum, default: 0, options: [0, 1, 2], category: Gameplay, restart: none, desc: "Legacy Quake 2 bugs: 0 all fixed, 1 serious ones fixed, 2 original behaviour."}
+  - {name: g_aimfix, type: bool, default: 0, category: Gameplay, restart: none, desc: Shots come from the view instead of the gun, like in other Quakes.}
+  - {name: g_respawn_weapon, type: int, default: 30, min: 0, category: Item respawn, restart: none, desc: Weapon respawn time (seconds).}
+  - {name: g_respawn_ammo, type: int, default: 30, min: 0, category: Item respawn, restart: none, desc: Ammo respawn time.}
+  - {name: g_respawn_armor, type: int, default: 20, min: 0, category: Item respawn, restart: none, desc: Armor respawn time.}
+  - {name: g_respawn_health, type: int, default: 30, min: 0, category: Item respawn, restart: none, desc: Health respawn time.}
+  - {name: g_respawn_mega, type: int, default: 20, min: 0, category: Item respawn, restart: none, desc: Megahealth respawn time (after it wears off).}
+  - {name: g_respawn_adren, type: int, default: 60, min: 0, category: Item respawn, restart: none, desc: Adrenaline respawn time.}
+  - {name: g_respawn_backpack, type: int, default: 180, min: 0, category: Item respawn, restart: none, desc: Backpack respawn time.}
+  - {name: g_respawn_invuln, type: int, default: 300, min: 0, category: Item respawn, restart: none, desc: Invulnerability respawn time.}
+  - {name: g_respawn_quad, type: int, default: 60, min: 0, category: Item respawn, restart: none, desc: Quad damage respawn time.}
+  - {name: g_respawn_ps, type: int, default: 60, min: 0, category: Item respawn, restart: none, desc: Power shield respawn time.}
+
+  # --- HUD ---
+  - {name: g_armor_timer, type: bool, default: 0, category: HUD, restart: none, desc: Show armor respawn timers in the HUD.}
+  - {name: g_weapon_timer, type: bool, default: 0, category: HUD, restart: none, desc: Show weapon respawn timers in the HUD.}
+  - {name: g_weapon_hud, type: bool, default: 0, category: HUD, restart: none, desc: Show the weapon/ammo HUD.}
+
+  # --- Teams & players ---
+  - {name: g_team_a_name, type: string, default: "Home", category: Teams, restart: none, desc: Default name of team A.}
+  - {name: g_team_b_name, type: string, default: "Away", category: Teams, restart: none, desc: Default name of team B.}
+  - {name: g_team_a_skin, type: string, default: "male/grunt", category: Teams, restart: none, desc: Default skin of team A.}
+  - {name: g_team_b_skin, type: string, default: "female/athena", category: Teams, restart: none, desc: Default skin of team B.}
+  - {name: g_locked_names, type: bool, default: 0, category: Teams, restart: none, desc: Forbid name changes during a match.}
+  - {name: g_locked_skins, type: bool, default: 0, category: Teams, restart: none, desc: Force team skins.}
+  - {name: g_allow_name_change_during_match, type: bool, default: 1, category: Teams, restart: none, desc: Allow name changes while a match is running.}
+  - {name: g_chat_mode, type: enum, default: 0, options: [0, 1, 2], category: Teams, restart: none, desc: "Chat during matches: 0 everyone, 1 spectators only talk to spectators, 2 players only talk to their team."}
+  - {name: g_idle_time, type: int, default: 150, min: 0, category: Teams, restart: none, desc: Seconds before an idle player is moved to spectators. 0 = off.}
+  - {name: g_select_empty, type: bool, default: 0, category: Teams, restart: none, desc: Allow selecting weapons without ammo.}
+  - {name: g_command_mask, type: int, default: -1, category: Teams, restart: none, desc: Bitmask of player commands allowed. -1 = all.}
+  - {name: g_playerconfig_enabled, type: bool, default: 0, category: Teams, restart: none, desc: Ask clients to report their config for checks.}
+
+  # --- Votes ---
+  - {name: g_vote_mask, type: int, default: -1, category: Votes, restart: none, desc: Bitmask of allowed votes. -1 = all.}
+  - {name: g_vote_time, type: int, default: 30, min: 5, category: Votes, restart: none, desc: Seconds a vote stays open.}
+  - {name: g_vote_attention, type: bool, default: 0, category: Votes, restart: none, desc: Play a sound when a vote starts.}
+  - {name: g_vote_attention_sound, type: string, default: "misc/pc_up.wav", category: Votes, restart: none, desc: Sound played when a vote starts.}
+  - {name: g_admin_vote_decide, type: bool, default: 1, category: Votes, restart: none, desc: An admin's vote decides the result immediately.}
+  - {name: g_allow_vote_config, type: bool, default: 1, category: Votes, restart: none, desc: Allow voting server configs from the configs/ directory.}
+  - {name: g_smartmapfile, type: string, default: "", category: Votes, restart: none, desc: "File with 'map playercount...' lines used to pick maps for the current player count."}
+  - {name: g_maplistfile, type: string, default: "", category: Votes, restart: none, desc: Map list file for map votes (leave empty to allow every map).}
+  - {name: g_motd_message, type: string, default: "", category: General, restart: none, desc: "Message of the day shown on join; \\n for new lines."}
+
+  # --- Demos ---
+  - {name: g_record_mvd, type: bool, default: 0, category: Demos, restart: none, desc: Record a server-side multi-view demo of every match (needs sv_mvd_enable).}
+  - {name: g_demo_hostname, type: string, default: "", category: Demos, restart: none, desc: Short tag used in demo file names.}
+
+  # --- Config downloads ---
+  - {name: g_http_enabled, type: bool, default: 1, category: Config downloads, restart: none, desc: Download vote configs from the OpenTDM config server.}
+  - {name: g_http_domain, type: string, default: "opentdm.org", category: Config downloads, restart: none, desc: Config server host.}
+  - {name: g_http_path, type: string, default: "/configs/", category: Config downloads, restart: none, desc: Path on the config server (with trailing slash).}
+  - {name: g_http_bind, type: string, default: "", category: Config downloads, restart: none, desc: Local IP for outgoing HTTP.}
+  - {name: g_http_proxy, type: string, default: "", category: Config downloads, restart: none, desc: HTTP proxy for config downloads.}
+  - {name: g_http_debug, type: bool, default: 0, category: Config downloads, restart: none, desc: Log HTTP debugging output.}
+
+  # --- Stats (q2stats) ---
+  - {name: g_send_stats, type: bool, default: 0, category: Stats, restart: none, desc: "Upload match stats to q2stats. Set automatically for servers with q2stats enabled; URL and token are in Passwords."}
+
+  # --- Flood protection ---
+  - {name: flood_waves, type: int, default: 5, min: 0, category: Flood, restart: none, desc: Wave commands allowed in the window.}
+  - {name: flood_waves_perminute, type: int, default: 10, min: 0, category: Flood, restart: none, desc: Window length for wave flood checks.}
+  - {name: flood_waves_waitdelay, type: int, default: 20, min: 0, category: Flood, restart: none, desc: Seconds a wave flooder must wait.}

@@ -1,0 +1,65 @@
+"""Golden test: importing the legacy repo and rendering gives the same startup cvars."""
+import json
+from pathlib import Path
+
+import pytest
+
+from panel import importer, render
+from q2lib import cfg
+
+LEGACY = Path(__file__).resolve().parents[2] / "quake2-server" / "hosts" / "main"
+pytestmark = pytest.mark.skipif(not LEGACY.exists(), reason="legacy quake2-server repo not checked out next to this one")
+
+
+def rendered_effective(server_cfg: str, files: dict[str, str]) -> dict[str, str]:
+    def read(name):
+        if name == "q2-server.cfg":
+            return server_cfg
+        if name == "q2-secrets.cfg":
+            return ""
+        return files.get(name)
+
+    evaluation = cfg.evaluate("q2-server.cfg", read)
+    assert not evaluation.missing, evaluation.missing
+    return {name: c.value for name, c in evaluation.cvars.items()}
+
+
+def test_import_is_exact():
+    _, servers, shared, server_layers, files, report = importer.plan(LEGACY)
+    assert sorted(report.servers) == ["openffa1", "openffa2", "openffa3", "opentdm1", "opentdm2", "opentdm3"]
+    for legacy in servers:
+        spec = render.ServerSpec(legacy.name, legacy.group, legacy.port, q2stats=False, layers={
+            "global": shared["global"], "mod": shared[f"mod:{legacy.group}"], "server": server_layers[legacy.name]})
+        got = rendered_effective(render.server_cfg(spec), files[legacy.group])
+        expected = importer.legacy_effective(LEGACY, legacy)
+        assert got == expected, legacy.name
+
+
+def test_layers_are_sensible():
+    _, _, shared, server_layers, files, report = importer.plan(LEGACY)
+    assert shared["global"]["cvars"]["sv_downloadserver"]["value"].startswith("http://")
+    assert "flood_waves" in shared["mod:opentdm"]["cvars"]
+    assert server_layers["opentdm3"]["cvars"]["g_gamemode"]["value"] == "2"
+    assert shared["mod:opentdm"]["cvars"]["logfile_name"] == {"value": "${net_port}.log", "flag": "set", "raw": True, "comment": ""}
+    # vote configs stay files and are exec'd before the flattened cvars
+    assert "configs/defaults.cfg" in files["opentdm"]
+    assert {"text": "exec configs/defaults.cfg", "when": "pre"} in shared["mod:opentdm"]["commands"]
+    # inlined chain files are not duplicated as files
+    assert "opentdm-common.cfg" not in files["opentdm"]
+    assert not any("secret" in p for f in files.values() for p in f)
+
+
+def test_compose_render():
+    _, servers, shared, server_layers, files, _ = importer.plan(LEGACY)
+    specs = [render.ServerSpec(s.name, s.group, s.port, start_map=s.start_map, q2stats=s.q2stats, layers={
+        "global": shared["global"], "mod": shared[f"mod:{s.group}"], "server": server_layers[s.name]}) for s in servers]
+    host = render.HostSpec("main", specs, files, {"q2pro": "v1.7.0"})
+    bundle = render.bundle(host, masked=True)
+    compose = json.loads(bundle["compose.yml"])
+    tdm1 = compose["services"]["quake2-opentdm1"]
+    assert tdm1["ports"] == ["27910:27910/udp"]
+    assert "shuf -n1 opentdm/maps.txt" in tdm1["command"][2]
+    assert "./games/opentdm/configs:/q2pro-server/opentdm/configs:ro" in tdm1["volumes"]
+    assert 'set g_send_stats "1"' in bundle["servers/opentdm1/server.cfg"]
+    assert "g_stats_token" in bundle["servers/opentdm1/secrets.cfg"]
+    assert "g_stats_token" not in bundle["servers/openffa1/secrets.cfg"]

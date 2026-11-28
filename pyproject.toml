@@ -1,0 +1,29 @@
+[project]
+name = "quake2-server-2"
+version = "0.1.0"
+description = "Web panel and VPS agent for managing Quake 2 servers"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "sqlmodel>=0.0.22",
+    "asyncssh>=2.17",
+    "pyyaml>=6.0",
+    "cryptography>=43",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["q2lib", "panel", "agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

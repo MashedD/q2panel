@@ -1,0 +1,100 @@
+# Q2PRO engine cvars. Fields: type (bool|int|float|string|enum), default, desc,
+# category, restart (none = live, map = next map, server = container restart), options (enum), min/max.
+component: q2pro
+cvars:
+  # --- General ---
+  - {name: hostname, type: string, default: "noname", category: General, restart: none, desc: Server name shown in server browsers and the scoreboard.}
+  - {name: maxclients, type: int, default: 8, min: 1, max: 256, category: General, restart: server, desc: "Total player slots, including reserved slots (sv_reserved_slots)."}
+  - {name: public, type: bool, default: 0, category: General, restart: none, desc: Announce the server to master servers so it shows up in public server lists.}
+  - {name: sv_locked, type: bool, default: 0, category: General, restart: none, desc: Refuse all new connections (players already on the server stay).}
+  - {name: sv_reserved_slots, type: int, default: 0, min: 0, category: General, restart: none, desc: Slots kept free for players who know sv_reserved_password.}
+  - {name: dmflags, type: int, default: 0, category: Gameplay, restart: map, desc: "Deathmatch flags bitmask: 4 weapons stay, 16 instant items, 16384 drop quad on death, etc."}
+  - {name: fraglimit, type: int, default: 0, min: 0, category: Gameplay, restart: none, desc: Frags needed to end the map. 0 = no limit.}
+  - {name: timelimit, type: int, default: 0, min: 0, category: Gameplay, restart: none, desc: Minutes until the map ends. 0 = no limit.}
+  - {name: sv_fps, type: enum, default: 10, options: [10, 20, 30, 40, 50, 60], category: Network, restart: server, desc: "Server frame rate. Must be a multiple of 10; higher is smoother but uses more CPU and bandwidth."}
+
+  # --- Network ---
+  - {name: net_maxmsglen, type: int, default: 1390, min: 0, max: 32768, category: Network, restart: none, desc: "Maximum packet size sent to clients. Keep just below the path MTU (1390 is safe)."}
+  - {name: net_ignore_icmp, type: enum, default: "no", options: ["no", "yes"], category: Network, restart: none, desc: Ignore ICMP port-unreachable errors instead of dropping the client.}
+  - {name: sv_max_rate, type: int, default: 15000, min: 100, category: Network, restart: none, desc: Upper limit for a client's rate setting (bytes per second).}
+  - {name: sv_min_rate, type: int, default: 100, min: 100, category: Network, restart: none, desc: Lower limit for a client's rate setting (bytes per second).}
+  - {name: sv_lan_force_rate, type: bool, default: 0, category: Network, restart: none, desc: Force maximum rate for clients on the LAN.}
+  - {name: sv_calcpings_method, type: enum, default: 2, options: [0, 1, 2], category: Network, restart: none, desc: "How pings are calculated: 0 none, 1 average, 2 minimum (most stable)."}
+  - {name: sv_packetdup_hack, type: int, default: 0, min: 0, max: 4, category: Network, restart: none, desc: Send up to this many duplicate packets to clients with packet loss (packetdup userinfo).}
+  - {name: sv_allow_nodelta, type: bool, default: 1, category: Network, restart: none, desc: Allow clients to request uncompressed (nodelta) frames instead of kicking them.}
+  - {name: sv_ghostime, type: int, default: 6, min: 0, category: Network, restart: none, desc: Seconds a connecting client may stay silent before it is dropped.}
+  - {name: sv_force_reconnect, type: string, default: "", category: Network, restart: none, desc: "Server address clients must reconnect to (forces a reconnect through the real address, defeats some proxies)."}
+  - {name: sv_redirect_address, type: string, default: "", category: Network, restart: none, desc: When the server is full, redirect new players to this address.}
+
+  # --- Security ---
+  - {name: sv_iplimit, type: int, default: 3, min: 0, category: Security, restart: none, desc: Maximum simultaneous connections from one IP address.}
+  - {name: sv_auth_limit, type: int, default: 1, min: 0, category: Security, restart: none, desc: Wrong passwords accepted per second before connections are throttled.}
+  - {name: sv_rcon_limit, type: int, default: 1, min: 0, category: Security, restart: none, desc: Wrong rcon passwords accepted per second.}
+  - {name: sv_status_limit, type: int, default: 15, min: 0, category: Security, restart: none, desc: Status queries answered per second (protects against reflection floods).}
+  - {name: sv_status_show, type: enum, default: 1, options: [0, 1, 2], category: Security, restart: none, desc: "What status queries reveal: 0 nothing, 1 server info, 2 server info and player list."}
+  - {name: sv_allow_unconnected_cmds, type: bool, default: 0, category: Security, restart: none, desc: Allow unconnected clients to run commands such as info and ping.}
+  - {name: sv_namechange_limit, type: int, default: 5, min: 0, category: Security, restart: none, desc: Name changes allowed per minute per player.}
+  - {name: sv_show_name_changes, type: bool, default: 0, category: Security, restart: none, desc: Announce player name changes to everyone.}
+  - {name: sv_enhanced_setplayer, type: bool, default: 0, category: Security, restart: none, desc: Allow partial name matching in kick, stuff and similar admin commands.}
+  - {name: sv_idlekick, type: int, default: 0, min: 0, category: Security, restart: none, desc: Kick players idle for this many seconds. 0 = off.}
+  - {name: sv_timescale_warn, type: float, default: 0, min: 0, category: Security, restart: none, desc: "Log clients whose time runs faster than this ratio (speedhack warning). 0 = off."}
+  - {name: sv_timescale_kick, type: float, default: 0, min: 0, category: Security, restart: none, desc: "Kick clients whose time runs faster than this ratio. Keep 0 on VPSes that freeze for backups (e.g. OVH at ~09:30 UTC), otherwise everyone is kicked."}
+  - {name: sv_allow_map, type: enum, default: 0, options: [0, 1, 2], category: Security, restart: none, desc: "Behaviour of the map command: 0 disallowed (use gamemap), 1 allowed, 2 turned into gamemap."}
+  - {name: sv_recycle, type: enum, default: 0, options: [0, 1, 2], category: Security, restart: none, desc: "Restart the server process on map change: 0 never, 1 next map, 2 handle gamemap normally."}
+  - {name: sv_changemapcmd, type: string, default: "", category: General, restart: none, desc: Command executed on every map change.}
+
+  # --- Movement hacks ---
+  - {name: sv_strafejump_hack, type: enum, default: 1, options: [0, 1, 2], category: Gameplay, restart: none, desc: "Fix strafe-jump physics: 0 off, 1 for clients that request it, 2 for everyone."}
+  - {name: sv_waterjump_hack, type: enum, default: 0, options: [0, 1, 2], category: Gameplay, restart: none, desc: "Fix water-jump physics: 0 off, 1 for clients that request it, 2 for everyone."}
+  - {name: map_override_path, type: string, default: "", category: Gameplay, restart: map, desc: Directory with .override/.ent files that replace map entities.}
+  - {name: map_visibility_patch, type: bool, default: 1, category: Gameplay, restart: map, desc: Patch visibility data of well-known maps (fixes see-through walls).}
+
+  # --- Downloads ---
+  - {name: allow_download, type: bool, default: 1, category: Downloads, restart: none, desc: Master switch for UDP downloads from the game server.}
+  - {name: allow_download_maps, type: enum, default: 1, options: [0, 1, 2], category: Downloads, restart: none, desc: "Map downloads: 0 off, 1 physical .bsp files, 2 also maps inside .pak/.pkz."}
+  - {name: allow_download_models, type: bool, default: 1, category: Downloads, restart: none, desc: Allow downloads from models/ and sprites/.}
+  - {name: allow_download_players, type: bool, default: 1, category: Downloads, restart: none, desc: Allow player model and skin downloads.}
+  - {name: allow_download_sounds, type: bool, default: 1, category: Downloads, restart: none, desc: Allow sound downloads.}
+  - {name: allow_download_pics, type: bool, default: 1, category: Downloads, restart: none, desc: Allow pics/ downloads.}
+  - {name: allow_download_textures, type: bool, default: 1, category: Downloads, restart: none, desc: Allow texture downloads.}
+  - {name: allow_download_others, type: bool, default: 0, category: Downloads, restart: none, desc: Allow downloads of any other file type.}
+  - {name: sv_downloadserver, type: string, default: "", category: Downloads, restart: none, desc: "HTTP base URL clients use for fast downloads (R1Q2/Q2PRO). Set automatically from the File server tab."}
+
+  # --- Demos (MVD) ---
+  - {name: sv_mvd_enable, type: enum, default: 0, options: [0, 1, 2], category: Demos, restart: server, desc: "Multi-view demos: 0 off, 1 local recording only, 2 local recording and streaming to MVD/GTV relays."}
+  - {name: sv_mvd_maxclients, type: int, default: 8, min: 0, category: Demos, restart: server, desc: Maximum MVD/GTV relay clients connected at once.}
+  - {name: sv_mvd_maxmaps, type: int, default: 1, min: 0, category: Demos, restart: none, desc: Local recording stops after this many maps.}
+  - {name: sv_mvd_maxsize, type: int, default: 0, min: 0, category: Demos, restart: none, desc: Maximum demo size in kilobytes. 0 = unlimited.}
+  - {name: sv_mvd_maxtime, type: int, default: 0, min: 0, category: Demos, restart: none, desc: Maximum demo length in minutes. 0 = unlimited.}
+  - {name: sv_mvd_password, type: string, default: "", category: Demos, restart: none, desc: Password MVD/GTV relays must use.}
+  - {name: sv_mvd_noblend, type: bool, default: 0, category: Demos, restart: none, desc: Strip screen blends (damage flashes) from demos.}
+  - {name: sv_mvd_nogun, type: bool, default: 0, category: Demos, restart: none, desc: Strip gun models from demos.}
+  - {name: sv_mvd_nomsgs, type: bool, default: 1, category: Demos, restart: none, desc: Don't record chat messages from relays.}
+  - {name: sv_mvd_begincmd, type: string, default: "wait 50; putaway; wait 10; help;", category: Demos, restart: none, desc: Command the dummy MVD observer runs when it joins.}
+  - {name: sv_mvd_scorecmd, type: string, default: "putaway; wait 10; help;", category: Demos, restart: none, desc: Command the dummy MVD observer runs at intermission.}
+  - {name: sv_mvd_spawn_dummy, type: enum, default: 1, options: [0, 1, 2], category: Demos, restart: map, desc: "Spawn the dummy MVD observer: 0 never, 1 if the mod supports MVD, 2 always."}
+  - {name: sv_mvd_suspend_time, type: int, default: 5, min: 0, category: Demos, restart: none, desc: Minutes without players before MVD recording is suspended.}
+  - {name: sv_mvd_disconnect_time, type: int, default: 15, min: 0, category: Demos, restart: none, desc: Minutes without players before MVD relays are disconnected.}
+
+  # --- Logging & system ---
+  - {name: logfile, type: enum, default: 0, options: [0, 1, 2], category: Logging, restart: none, desc: "Console log: 0 off, 1 overwrite, 2 append."}
+  - {name: logfile_flush, type: enum, default: 0, options: [0, 1, 2], category: Logging, restart: none, desc: "Log flushing: 0 buffered, 1 line buffered, 2 unbuffered."}
+  - {name: logfile_name, type: string, default: "console", category: Logging, restart: none, desc: "Log file name under logs/. ${net_port} gives one file per port."}
+  - {name: logfile_prefix, type: string, default: "[%Y-%m-%d %H:%M] ", category: Logging, restart: none, desc: strftime prefix for every log line.}
+  - {name: sys_console, type: enum, default: 2, options: [0, 1, 2], category: Logging, restart: server, desc: "stdin/stdout console: 0 off, 1 dumb, 2 smart terminal. Use 0 in containers."}
+  - {name: com_fatal_error, type: bool, default: 0, category: Logging, restart: none, desc: Treat non-fatal errors as fatal so the process exits and the container restarts.}
+  - {name: com_debug_break, type: bool, default: 0, category: Logging, restart: none, desc: Turn errors into debugger breakpoints (development only).}
+  - {name: sv_uptime, type: enum, default: 0, options: [0, 1, 2], category: General, restart: none, desc: "Show server uptime in the serverinfo: 0 off, 1 compact, 2 full."}
+  - {name: sys_forcegamelib, type: string, default: "", category: System, restart: server, desc: Path of a game library to load before searching the game directory.}
+
+  # --- Anticheat (r1ch.net) ---
+  - {name: anticheat, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: map, desc: "Anticheat requirement shortcut: 0 off, 1 optional, 2 required. sv_anticheat_required gives finer control."}
+  - {name: sv_anticheat_required, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: map, desc: "0 off, 1 optional (clients without it may play), 2 required."}
+  - {name: sv_anticheat_message, type: string, default: "", category: Anticheat, restart: none, desc: Message shown to clients without anticheat.}
+  - {name: sv_anticheat_badfile_action, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: none, desc: "On a modified file: 0 kick, 1 notify everyone, 2 notify the client only."}
+  - {name: sv_anticheat_badfile_max, type: int, default: 0, min: 0, category: Anticheat, restart: none, desc: Kick after this many bad files. 0 = never.}
+  - {name: sv_anticheat_badfile_message, type: string, default: "", category: Anticheat, restart: none, desc: Message for clients with bad files.}
+  - {name: sv_anticheat_error_action, type: enum, default: 0, options: [0, 1], category: Anticheat, restart: none, desc: "If the anticheat backend is unreachable: 0 let players play, 1 refuse them."}
+  - {name: sv_anticheat_show_violation_reason, type: bool, default: 0, category: Anticheat, restart: none, desc: Tell everyone why a player was flagged.}
+  - {name: sv_anticheat_client_disconnect_action, type: enum, default: 0, options: [0, 1], category: Anticheat, restart: none, desc: "If a client's anticheat disconnects mid-game: 0 ignore, 1 kick."}
+  - {name: sv_anticheat_disable_play, type: bool, default: 0, category: Anticheat, restart: none, desc: Forbid the play command for anticheat clients.}

@@ -1,0 +1,69 @@
+# quake2-server-2
+
+Web panel for managing Quake 2 servers. The panel runs locally on your PC and a small agent runs on each VPS.
+
+```
+browser ─► panel (127.0.0.1:8770, SQLite) ─ SSH tunnel ─► agent (127.0.0.1:7070 on the VPS) ─► docker
+```
+
+The panel holds the desired state and the agent only carries it out. The panel renders every file itself,
+compares the result with what the agent reports, and deploys it on request.
+
+## Start
+
+```sh
+./q2panel            # builds the UI on first run and opens the browser
+./q2panel --rebuild  # rebuild the UI
+```
+
+The panel listens on 127.0.0.1 only. It lets you in only through the link with a token that it prints at startup.
+
+Data:
+- database: `~/.local/share/q2panel/panel.db`
+- key that encrypts the passwords stored in the panel: `~/.config/q2panel/key` (back it up together with the database)
+
+## Configuration model
+
+- **Cvars** live in layers: catalog default → global → mod → host → template → server. A higher layer wins, and
+  every value in the UI shows the layer it comes from. The cvar descriptions, types and defaults are in `catalog/cvars/*.yaml`.
+- **Mod files** (vote configs, q2admin configs, MOTD, map lists, hashes) are text files edited in the panel.
+- **Passwords** are generated per server, stored encrypted, and rendered into a separate 0600 `secrets.cfg`.
+- Each server gets one flattened `server.cfg`. The *Preview cfg* tab shows exactly what goes to the VPS.
+
+## First VPS
+
+1. **Hosts**: add the VPS, or import it from `../quake2-server/.q2/hosts.json`.
+2. Click **Bootstrap**. Over SSH, the panel installs Docker and compose if they are missing, and runs the agent as
+   the `q2-agent` systemd service (Python venv in `/opt/q2/agent`, API on 127.0.0.1:7070 only). The SSH user needs
+   passwordless sudo. Running Bootstrap again upgrades the agent.
+3. **Servers → Import** brings in the old `hosts/main` setup. A golden test checks that every server starts with
+   the same cvars.
+4. **Deploy → Import passwords** copies rcon/admin/reserved passwords and q2stats settings from the running old containers.
+5. **Deploy**: the first deploy builds the image (a few minutes) and writes `/opt/q2`. Servers whose port is still
+   held by an old container are skipped.
+6. **Take over** one server at a time. The panel stops the old container, copies its demos and highscores, and starts
+   the new one on the same port. If the new one does not answer within 40 s, the old container is started again.
+   **Give back** undoes a takeover.
+
+After that, don't use the old `./q2` tool on this host: it would restart the old containers.
+
+## Deploying
+
+- **Deploy** writes the files and restarts only servers whose config changed (each compose service carries a
+  `q2.config-hash` label). A server with players keeps running and restarts within about 20 s after it empties.
+  **Deploy & restart now** skips the wait.
+- Every deploy is stored as a revision (encrypted, because it includes passwords). **Redeploy** rolls back to the
+  exact files and image of an earlier revision.
+- **Updates** checks the repos for new tags. Picking a version changes the image tag, and the next Deploy builds it
+  on the host.
+- The agent keeps its own `Q2PANEL` iptables chain first in `DOCKER-USER`, so ports of new servers are reachable even
+  with the old setup's `Q2PRO-DOCKER` chain in place.
+
+## Development
+
+```sh
+uv sync && uv run pytest
+cd web && npm install && npm run dev   # UI on :5173, API proxied to :8770
+```
+
+The plan and milestones (M1–M5) are in `docs/plan.md`.

@@ -1,0 +1,27 @@
+# Built-in presets offered when creating a server. Only values that differ from
+# the mod layer are listed; everything else is inherited.
+templates:
+  - name: OpenTDM – Team DM 4v4
+    mod: opentdm
+    description: Classic 4v4 team deathmatch, 10 minute matches with overtime.
+    cvars: {g_gamemode: "0", g_max_players_per_team: "4", g_record_mvd: "1"}
+  - name: OpenTDM – Duel
+    mod: opentdm
+    description: 1v1 duel with server-side demo recording.
+    cvars: {g_gamemode: "2", g_record_mvd: "1"}
+  - name: OpenTDM – Instagib TDM
+    mod: opentdm
+    description: Instagib team deathmatch (railgun only).
+    cvars: {g_gamemode: "1"}
+  - name: OpenFFA – Public FFA
+    mod: openffa
+    description: Public free-for-all, 10 minute maps, random rotation.
+    cvars: {g_instagib: "0", timelimit: "10", fraglimit: "0", g_maps_file: "maps", g_motd_file: "motd"}
+  - name: OpenFFA – Instagib
+    mod: openffa
+    description: Instagib free-for-all with its own rotation.
+    cvars: {g_instagib: "1", timelimit: "10", fraglimit: "0", g_maps_file: "maps-insta", g_motd_file: "motd"}
+  - name: OpenFFA – Tournament
+    mod: openffa
+    description: Normal FFA; players may vote the map and instagib (vote mask 544).
+    cvars: {g_instagib: "0", g_vote_mask: "544", g_maps_file: "maps-tourney", timelimit: "10", fraglimit: "0", g_motd_file: "motd"}

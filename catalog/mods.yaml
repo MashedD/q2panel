@@ -1,0 +1,46 @@
+# Components the panel knows how to build and run.
+# kind: engine (the server binary), proxy (a game library loaded in front of a mod), mod (a game directory).
+components:
+  q2pro:
+    kind: engine
+    title: Q2PRO
+    repo: https://github.com/MashedD/q2pro.git
+    ref: v1.7.0
+    desc: Enhanced Quake 2 dedicated server (q2proded) with MVD demos, anticheat support and HTTP downloads.
+  q2admin:
+    kind: proxy
+    title: q2admin
+    repo: https://github.com/MashedD/q2admin.git
+    ref: c774f7c07bde4004020561b818d9595daf119062
+    desc: Server-side admin proxy (bans, flood and cvar checks, votes) loaded in front of a mod.
+  opentdm:
+    kind: mod
+    title: OpenTDM
+    repo: https://github.com/MashedD/opentdm.git
+    ref: v1.1.0
+    gamedir: opentdm
+    proxy: q2admin
+    desc: Team deathmatch, instagib TDM and duel with ready-up, votes, timeouts and stats.
+    secrets: [rcon_password, sv_reserved_password, g_admin_password, lrcon_password, sv_password]
+    state_dirs: [logs, demos]
+    start_map: q2dm1
+  openffa:
+    kind: mod
+    title: OpenFFA
+    repo: https://github.com/MashedD/openffa.git
+    ref: v1.1.0
+    gamedir: openffa
+    desc: Free-for-all deathmatch with map votes, instagib, highscores and warmup.
+    secrets: [rcon_password, sv_reserved_password, g_admin_password, sv_password]
+    state_dirs: [logs, demos, highscores]
+    start_map: q2dm1
+
+# Secret cvars are never written to the public server.cfg; they go to a separate 0600 file.
+secrets:
+  rcon_password: {desc: Full remote console access., generate: true}
+  sv_reserved_password: {desc: Lets a player use one of the reserved slots (sv_reserved_slots)., generate: true}
+  g_admin_password: {desc: In-game admin login for the mod (votes, kicks, match control)., generate: true}
+  lrcon_password: {desc: Limited rcon; only commands allowed by addlrconcmd., generate: true}
+  sv_password: {desc: Password required to join. Leave empty for a public server., generate: false}
+  g_stats_url: {desc: q2stats upload URL., generate: false}
+  g_stats_token: {desc: q2stats upload token for this server., generate: false}

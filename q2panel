@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Start the local panel. Builds the web UI on first run (or with --rebuild).
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ${1:-} == --rebuild || ! -f web/build/index.html ]]; then
+    (cd web && npm install --silent && npm run build --silent)
+fi
+
+export Q2PANEL_PORT=${Q2PANEL_PORT:-8770}
+export Q2PANEL_TOKEN=${Q2PANEL_TOKEN:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}
+url="http://127.0.0.1:${Q2PANEL_PORT}/login?token=${Q2PANEL_TOKEN}"
+( sleep 1.5; command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 || true ) &
+exec uv run --quiet python -m panel.main

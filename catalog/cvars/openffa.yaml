@@ -1,0 +1,39 @@
+component: openffa
+cvars:
+  - {name: g_instagib, type: bool, default: 0, category: Gameplay, restart: map, desc: Instagib mode (railgun only, one-shot kills).}
+  - {name: g_spawn_mode, type: enum, default: 1, options: [0, 1, 2], category: Gameplay, restart: none, desc: "Spawns: 0 original (furthest, bugged), 1 random avoiding the closest, 2 random."}
+  - {name: g_teleporter_nofreeze, type: bool, default: 0, category: Gameplay, restart: none, desc: Keep velocity through teleporters instead of freezing.}
+  - {name: g_bugs, type: enum, default: 0, options: [0, 1, 2], category: Gameplay, restart: none, desc: "Legacy Quake 2 bugs: 0 all fixed, 1 serious ones fixed, 2 original behaviour."}
+  - {name: g_item_ban, type: int, default: 0, category: Gameplay, restart: map, desc: Bitmask of items removed from maps.}
+  - {name: g_protection_time, type: float, default: 0, min: 0, category: Gameplay, restart: none, desc: Seconds of spawn protection.}
+  - {name: g_idle_time, type: int, default: 0, min: 0, category: Gameplay, restart: none, desc: Seconds before an idle player is moved to spectators. 0 = off.}
+
+  - {name: g_maps_file, type: string, default: "", category: Maps, restart: map, desc: "Map rotation file in mapcfg/ (without .txt)."}
+  - {name: g_maps_random, type: enum, default: 0, options: [0, 1, 2], category: Maps, restart: none, desc: "Rotation order: 0 in order, 1 random, 2 random without repeating the current map."}
+  - {name: g_defaults_file, type: string, default: "", category: Maps, restart: none, desc: Config executed before every map to reset settings.}
+
+  - {name: g_warmup, type: bool, default: 1, category: Match, restart: none, desc: Warmup before the map starts counting frags.}
+  - {name: g_countdown_time, type: int, default: 15, min: 0, category: Match, restart: none, desc: Countdown seconds after warmup.}
+  - {name: g_intermission_time, type: int, default: 10, min: 0, category: Match, restart: none, desc: Seconds of intermission.}
+  - {name: g_highscores_dir, type: string, default: "", category: Match, restart: none, desc: Highscores subdirectory (empty = default).}
+
+  - {name: g_vote_mask, type: int, default: 0, category: Votes, restart: none, desc: "Bitmask of allowed votes (32 map, 512 instagib)."}
+  - {name: g_vote_time, type: int, default: 60, min: 5, category: Votes, restart: none, desc: Seconds a vote stays open.}
+  - {name: g_vote_treshold, type: int, default: 50, min: 1, max: 100, category: Votes, restart: none, desc: Percent of yes votes needed.}
+  - {name: g_vote_limit, type: int, default: 0, min: 0, category: Votes, restart: none, desc: Votes each player may call per map. 0 = unlimited.}
+  - {name: g_vote_flags, type: int, default: 11, category: Votes, restart: none, desc: Vote behaviour flags.}
+
+  - {name: g_motd_file, type: string, default: "", category: General, restart: none, desc: "Message of the day file in motd/ (without .txt)."}
+  - {name: g_skins_file, type: string, default: "", category: General, restart: none, desc: Allowed skins list (without .txt).}
+  - {name: g_team_chat, type: bool, default: 0, category: Chat, restart: none, desc: Allow team chat.}
+  - {name: g_mute_chat, type: bool, default: 0, category: Chat, restart: none, desc: Mute all player chat.}
+
+  - {name: flood_msgs, type: int, default: 4, min: 0, category: Flood, restart: none, desc: Chat messages allowed within flood_persecond.}
+  - {name: flood_persecond, type: int, default: 4, min: 0, category: Flood, restart: none, desc: Window for chat flood checks (seconds).}
+  - {name: flood_waitdelay, type: int, default: 10, min: 0, category: Flood, restart: none, desc: Seconds a chat flooder is muted.}
+  - {name: flood_waves, type: int, default: 4, min: 0, category: Flood, restart: none, desc: Wave commands allowed within flood_perwave.}
+  - {name: flood_perwave, type: int, default: 30, min: 0, category: Flood, restart: none, desc: Window for wave flood checks (seconds).}
+  - {name: flood_wavedelay, type: int, default: 60, min: 0, category: Flood, restart: none, desc: Seconds a wave flooder must wait.}
+  - {name: flood_infos, type: int, default: 4, min: 0, category: Flood, restart: none, desc: Userinfo changes allowed within flood_perinfo.}
+  - {name: flood_perinfo, type: int, default: 30, min: 0, category: Flood, restart: none, desc: Window for userinfo flood checks (seconds).}
+  - {name: flood_infodelay, type: int, default: 60, min: 0, category: Flood, restart: none, desc: Seconds a userinfo flooder must wait.}
