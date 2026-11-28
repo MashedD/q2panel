@@ -286,7 +286,8 @@ def _exec_file_values(db: Session, server: Server, commands: list[dict]) -> dict
 def server_render(server_id: int, db: Session = Depends(session)):
     server = _get(db, Server, server_id)
     spec = state.server_spec(db, server)
-    return {"server.cfg": render.server_cfg(spec), "secrets.cfg": render.secrets_cfg(spec, masked=True)}
+    return {"server.cfg": render.server_cfg(spec), "secrets.cfg": render.secrets_cfg(spec, masked=True),
+            "reset.cfg": render.reset_cfg(spec)}
 
 
 @router.get("/hosts/{host_id}/free-port")

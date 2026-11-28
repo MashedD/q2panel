@@ -63,3 +63,15 @@ def test_compose_render():
     assert 'set g_send_stats "1"' in bundle["servers/opentdm1/server.cfg"]
     assert "g_stats_token" in bundle["servers/opentdm1/secrets.cfg"]
     assert "g_stats_token" not in bundle["servers/openffa1/secrets.cfg"]
+
+
+def test_reset_cfg_reapplies_server_and_template_settings():
+    spec = render.ServerSpec("duel", "opentdm", 27912, layers={
+        "global": {"cvars": {"hostname": {"value": "g", "flag": "set"}}},
+        "template": {"cvars": {"g_powerupflags": {"value": "14", "flag": "set"}}},
+        "server": {"cvars": {"g_match_time": {"value": "600", "flag": "set"}}}})
+    text = render.reset_cfg(spec)
+    assert 'set g_powerupflags "14"' in text and 'set g_match_time "600"' in text and "hostname" not in text
+    bundle = render.bundle(render.HostSpec("h", [spec], {"opentdm": {"defaults.cfg": "x"}}, {"q2pro": "x"}))
+    assert "servers/duel/reset.cfg" in bundle
+    assert "./servers/duel/reset.cfg:/q2pro-server/opentdm/q2-reset.cfg:ro" in json.loads(bundle["compose.yml"])["services"]["quake2-duel"]["volumes"]

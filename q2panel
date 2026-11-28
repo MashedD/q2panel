@@ -28,6 +28,7 @@ Description=Q2 Panel (local web panel for Quake 2 servers)
 [Service]
 ExecStart=$here/q2panel --no-browser
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=default.target

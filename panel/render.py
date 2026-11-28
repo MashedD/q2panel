@@ -94,6 +94,19 @@ def server_cfg(server: ServerSpec) -> str:
     return "\n".join(out) + "\n"
 
 
+def reset_cfg(server: ServerSpec) -> str:
+    """Server and template settings, re-applied after a mod resets to its shared defaults.
+
+    OpenTDM runs `exec defaults.cfg` (shared by every server) when the last player
+    leaves; the panel's defaults.cfg ends with `exec q2-reset.cfg`, so per-server
+    settings such as tournament rules survive that reset.
+    """
+    cvars, _ = resolve(server)
+    out = ["// Managed by q2panel: this server's own settings, re-applied after defaults.cfg."]
+    out += [_cvar_line(n, e) for n, e in cvars.items() if e["source"] in ("template", "server")]
+    return "\n".join(out) + "\n"
+
+
 def secret_names_for(server: ServerSpec) -> list[str]:
     names = list(catalog.game_mods()[server.mod].get("secrets", []))
     if server.q2stats:
@@ -148,6 +161,7 @@ def _service(server: ServerSpec, mod_files: dict[str, str], tag: str = "", diges
         "./data/baseq2:/q2pro-server/baseq2:ro",
         f"./servers/{server.name}/server.cfg:{gamedir}/q2-server.cfg:ro",
         f"./servers/{server.name}/secrets.cfg:{gamedir}/q2-secrets.cfg:ro",
+        f"./servers/{server.name}/reset.cfg:{gamedir}/q2-reset.cfg:ro",
     ]
     for top in sorted({path.split("/", 1)[0] for path in mod_files}):
         volumes.append(f"./games/{server.mod}/{top}:{gamedir}/{top}:ro")
@@ -183,7 +197,7 @@ def compose(host: HostSpec) -> str:
         if not s.enabled:
             continue
         files = host.mod_files.get(s.mod, {})
-        digest = config_hash(tag, server_cfg(s), secrets_cfg(s), *(f"{p}\n{c}" for p, c in sorted(files.items())))
+        digest = config_hash(tag, server_cfg(s), secrets_cfg(s), reset_cfg(s), *(f"{p}\n{c}" for p, c in sorted(files.items())))
         services[f"quake2-{s.name}"] = _service(s, files, tag, digest)
     return json.dumps({"name": "q2", "services": services}, indent=2) + "\n"
 
@@ -203,6 +217,7 @@ def bundle(host: HostSpec, masked: bool = False) -> dict[str, str]:
             continue
         files[f"servers/{server.name}/server.cfg"] = server_cfg(server)
         files[f"servers/{server.name}/secrets.cfg"] = secrets_cfg(server, masked)
+        files[f"servers/{server.name}/reset.cfg"] = reset_cfg(server)
     return dict(sorted(files.items()))
 
 

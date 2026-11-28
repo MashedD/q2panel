@@ -21,7 +21,7 @@ STATE = ROOT / ".q2"
 PROJECT = "q2"
 GAME_UID = 10001
 MANAGED_PATH = re.compile(
-    r"^(compose\.yml|\.env|games/[a-z0-9_-]+/(?!\.)[A-Za-z0-9_\-./]+|servers/[a-z0-9-]+/(server|secrets)\.cfg)$"
+    r"^(compose\.yml|\.env|games/[a-z0-9_-]+/(?!\.)[A-Za-z0-9_\-./]+|servers/[a-z0-9-]+/(server|secrets|reset)\.cfg)$"
 )
 SECRET_FILE = re.compile(r"^servers/[a-z0-9-]+/secrets\.cfg$")
 

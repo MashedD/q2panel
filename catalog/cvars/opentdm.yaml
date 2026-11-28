@@ -44,6 +44,7 @@ cvars:
   - {name: g_respawn_ps, type: int, default: 60, min: 0, category: Item respawn, restart: none, desc: Power shield respawn time.}
 
   # --- HUD ---
+  - {name: g_id_view, type: bool, default: 1, category: HUD, restart: none, desc: "Player identification (name shown when aiming at a player). 0 turns it off for everyone, as tournament rules require (OpenTDM 1.2.0+)."}
   - {name: g_armor_timer, type: bool, default: 0, category: HUD, restart: none, desc: Show armor respawn timers in the HUD.}
   - {name: g_weapon_timer, type: bool, default: 0, category: HUD, restart: none, desc: Show weapon respawn timers in the HUD.}
   - {name: g_weapon_hud, type: bool, default: 0, category: HUD, restart: none, desc: Show the weapon/ammo HUD.}
