@@ -24,6 +24,7 @@ from . import runtime
 
 DOWNLOADS = Path(os.environ.get("Q2_DOWNLOADS", "/var/lib/q2-downloads"))
 NGINX_SITE = Path("/etc/nginx/conf.d/q2-downloads.conf")
+STOCK_NGINX_SITE = Path("/etc/nginx/sites-enabled/default")
 ROOTS = {"maps", "textures", "env", "pics", "models", "sprites", "sound", "players", "locs"}
 EXTENSIONS = {".bsp", ".wal", ".pcx", ".tga", ".png", ".jpg", ".jpeg", ".md2", ".md3", ".sp2", ".wav", ".ogg", ".loc"}
 PACKS = {".pkz", ".pk3", ".zip", ".pak"}
@@ -238,7 +239,7 @@ def downloads_status() -> dict:
 
 NGINX_CONFIG = """# Managed by q2 downloads
 server {
-    listen 80;
+    listen 80 default_server;
     server_name _;
     root /var/lib/q2-downloads/current/public;
     autoindex off;
@@ -255,27 +256,41 @@ server {
 
 
 def setup_nginx(job: runtime.Job) -> dict:
-    """Install nginx with the download site (only when it isn't set up yet)."""
+    """Install nginx with the download site, or bring an existing managed site up to date."""
+    installed = False
     if NGINX_SITE.exists():
         if not NGINX_SITE.read_text().startswith("# Managed by q2 downloads"):
             raise ValueError(f"{NGINX_SITE} exists and is not managed by q2; inspect nginx manually")
-        job.say("nginx download site already present")
-        return {"installed": False}
-    for command in (["apt-get", "update", "-q"], ["apt-get", "install", "-y", "-q", "nginx"]):
-        job.say("$ " + " ".join(command))
-        subprocess.run(command, check=True, capture_output=True, env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
+    else:
+        for command in (["apt-get", "update", "-q"], ["apt-get", "install", "-y", "-q", "nginx"]):
+            job.say("$ " + " ".join(command))
+            subprocess.run(command, check=True, capture_output=True, env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
+        installed = True
+    # Debian's stock site also claims port 80 as the default server and would answer every request.
+    if STOCK_NGINX_SITE.is_symlink() and STOCK_NGINX_SITE.resolve() == STOCK_NGINX_SITE.parent.parent / "sites-available" / "default":
+        STOCK_NGINX_SITE.unlink()
+        job.say("disabled nginx's stock default site")
+    previous = NGINX_SITE.read_text() if NGINX_SITE.exists() else None
+    if previous == NGINX_CONFIG and not installed:
+        job.say("nginx download site already up to date")
     NGINX_SITE.write_text(NGINX_CONFIG)
     try:
         subprocess.run(["nginx", "-t"], check=True, capture_output=True)
-    except subprocess.CalledProcessError:
-        NGINX_SITE.unlink()
-        raise
-    if shutil.which("ufw"):
+    except subprocess.CalledProcessError as error:
+        if previous is None:
+            NGINX_SITE.unlink()
+        else:
+            NGINX_SITE.write_text(previous)
+        raise ValueError("nginx -t failed: " + error.stderr.decode(errors="replace")) from error
+    if installed and shutil.which("ufw"):
         subprocess.run(["ufw", "allow", "80/tcp", "comment", "Q2 HTTP downloads"], check=False, capture_output=True)
     subprocess.run(["systemctl", "enable", "--now", "nginx"], check=True, capture_output=True)
     subprocess.run(["systemctl", "reload", "nginx"], check=True, capture_output=True)
-    job.say("nginx installed; open TCP 80 in your provider's firewall if it has one")
-    return {"installed": True}
+    if installed:
+        job.say("nginx installed; open TCP 80 in your provider's firewall if it has one")
+    elif previous != NGINX_CONFIG:
+        job.say("nginx download site updated")
+    return {"installed": installed}
 
 
 # ---------- demos ----------
