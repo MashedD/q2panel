@@ -270,3 +270,10 @@ def test_database_backup(panel):
     import sqlite3
 
     assert sqlite3.connect(target).execute("select name from host").fetchall() == [("main",)]
+
+
+def test_opentdm_maplist_kind():
+    from panel.files_api import _entries, _list_kind
+
+    assert _list_kind("opentdm", "maplist.txt") == "opentdm"
+    assert _entries("opentdm", "# c\nq2dm1\nfoo 1\n") == {"q2dm1": "rotation", "foo": "vote"}

@@ -28,8 +28,9 @@
 		if (hostId) await load();
 	});
 
-	const MODES = { openffa: ['none', 'rotation', 'vote'], plain: ['none', 'rotation'] };
+	const MODES = { openffa: ['none', 'rotation', 'vote'], plain: ['none', 'rotation'], opentdm: ['none', 'rotation', 'vote'] };
 	const LABEL = { none: '–', rotation: 'rotation', vote: 'vote only' };
+	const label = (kind, option) => (kind === 'opentdm' && option === 'rotation' ? 'listed' : kind === 'plain' && option === 'rotation' ? 'random start' : LABEL[option]);
 
 	const visible = $derived.by(() => {
 		if (!data) return [];
@@ -65,7 +66,8 @@
 		<p class="sub">
 			Every map the server has, and where it is used. <strong>rotation</strong> = played automatically (and votable);
 			<strong>vote only</strong> = OpenFFA flag 1, players can vote it but it is never picked automatically.
-			OpenTDM lets players vote any map on the server; its <code>maps.txt</code> only picks the random start map.
+			OpenTDM: <code>maplist.txt</code> (g_maplistfile) decides which maps can be voted; <strong>listed</strong> maps appear in
+			<code>maplist</code> and the vote menu, vote-only maps only by name. Its <code>maps.txt</code> only picks the random start map.
 		</p>
 	</div>
 </div>
@@ -121,7 +123,7 @@
 							<td>
 								<select class="mode {mode}" value={mode} disabled={saving[`${l.file_id}/${m.name}`]}
 									onchange={(e) => set(l, m.name, e.currentTarget.value)}>
-									{#each MODES[l.kind] as option}<option value={option}>{LABEL[option]}</option>{/each}
+									{#each MODES[l.kind] as option}<option value={option}>{label(l.kind, option)}</option>{/each}
 								</select>
 							</td>
 						{/each}

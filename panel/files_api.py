@@ -204,6 +204,8 @@ def _list_kind(mod: str, path: str) -> str | None:
         return "openffa"  # name [min max flags weight]; flag 1 = vote only
     if mod == "opentdm" and path == "maps.txt":
         return "plain"  # random start map list
+    if mod == "opentdm" and path == "maplist.txt":
+        return "opentdm"  # g_maplistfile: name [flags]; flag 1 = vote only (OpenTDM >= 1.1.1)
     return None
 
 
@@ -214,7 +216,8 @@ def _entries(kind: str, content: str) -> dict[str, str]:
         if not stripped or stripped[0] in "#/":
             continue
         parts = stripped.split()
-        flags = int(parts[3]) if kind == "openffa" and len(parts) > 3 and parts[3].lstrip("-").isdigit() else 0
+        column = {"openffa": 3, "opentdm": 1}.get(kind)
+        flags = int(parts[column]) if column and len(parts) > column and parts[column].lstrip("-").isdigit() else 0
         result[parts[0].lower()] = "vote" if flags & 1 else "rotation"
     return result
 
@@ -237,7 +240,9 @@ async def maplists(host_id: int, db: Session = Depends(session)):
         for server in db.exec(select(Server).where(Server.host_id == host_id, Server.mod == row.mod)).all():
             cvars, _ = render.resolve(state.server_spec(db, server))
             maps_file = cvars.get("g_maps_file", {}).get("value")
-            if (kind == "openffa" and row.path == f"mapcfg/{maps_file}.txt") or (kind == "plain" and (row.mod, row.path) in used):
+            maplist_file = cvars.get("g_maplistfile", {}).get("value")
+            if ((kind == "openffa" and row.path == f"mapcfg/{maps_file}.txt") or (kind == "plain" and (row.mod, row.path) in used)
+                    or (kind == "opentdm" and row.path == maplist_file)):
                 servers.append(server.name)
         lists.append({"file_id": row.id, "mod": row.mod, "path": row.path, "kind": kind, "servers": sorted(servers),
                       "entries": _entries(kind, row.content)})
@@ -259,15 +264,15 @@ def change_maplist(file_id: int, body: MapListChange, db: Session = Depends(sess
     if not kind:
         raise HTTPException(404, "not a map list")
     name = body.map.strip().lower()
-    if not re.fullmatch(r"[a-z0-9_\-+!.]{1,60}", name):
-        raise HTTPException(422, "invalid map name")
+    if not re.fullmatch(r"[a-z0-9_\-+!.]{1,60}", name) or (kind == "opentdm" and not re.fullmatch(r"[a-z0-9_\-]+", name)):
+        raise HTTPException(422, "invalid map name for this list")
     if body.mode not in ("rotation", "vote", "none") or (kind == "plain" and body.mode == "vote"):
         raise HTTPException(422, "invalid mode for this list")
     lines = [l for l in row.content.splitlines() if not (l.strip() and l.strip()[0] not in "#/" and l.split()[0].lower() == name)]
     if body.mode == "rotation":
         lines.append(name)
     elif body.mode == "vote":
-        lines.append(f"{name} 0 256 1")
+        lines.append(f"{name} 1" if kind == "opentdm" else f"{name} 0 256 1")
     row.content = "\n".join(lines) + "\n"
     db.add(row)
     db.commit()
