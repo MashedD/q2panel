@@ -26,6 +26,7 @@ ensure_pkg() {
 
 ensure_pkg python3
 ensure_pkg python3-venv
+ensure_pkg rclone  # demo uploads to the q2stats R2 bucket
 if ! command -v docker >/dev/null 2>&1; then ensure_pkg docker.io; fi
 systemctl enable --now docker >/dev/null
 if ! docker compose version >/dev/null 2>&1; then

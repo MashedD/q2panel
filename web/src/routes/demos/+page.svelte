@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { api, bytes } from '$lib/api.js';
+	import DemoUpload from '$lib/DemoUpload.svelte';
 
 	let data = $state(null);
 	let error = $state('');
@@ -77,6 +78,7 @@
 		{/each}
 	</div>
 	{#each data.hosts.filter((h) => h.error) as h}<p class="warn">{h.host}: {h.error}</p>{/each}
+	{#each data.hosts.filter((h) => !h.error) as h (h.host_id)}<DemoUpload hostId={h.host_id} hostName={h.host} />{/each}
 
 	<div class="card">
 		<table>
@@ -84,7 +86,7 @@
 			<tbody>
 				{#each visible.slice(0, limit) as r (r.host_id + r.server + r.name)}
 					<tr>
-						<td><code>{r.name}</code></td>
+						<td><code>{r.name}</code>{#if r.uploaded} <span class="badge ok" title="uploaded to q2stats">q2stats</span>{/if}</td>
 						<td>{r.server}{#if data.hosts.length > 1} <span class="muted">({r.host})</span>{/if}</td>
 						<td>{bytes(r.size)}</td>
 						<td class="muted">{new Date(r.mtime * 1000).toLocaleString()}</td>

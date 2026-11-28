@@ -23,6 +23,7 @@ class Host(HostBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
     agent_token_enc: str = ""
     alert_webhook_enc: str = ""
+    demo_upload_enc: str = ""  # encrypted JSON: q2stats R2 endpoint + keys
     agent_version: str = ""
     bootstrapped_at: datetime | None = None
 
@@ -46,13 +47,14 @@ class Template(TemplateBase, table=True):
 
 class ServerBase(SQLModel):
     host_id: int = Field(foreign_key="host.id", index=True)
-    name: str = Field(index=True, unique=True)  # also the compose service suffix: quake2-<name>
+    name: str = Field(default="", index=True, unique=True)  # internal id; compose service quake2-<name>
     mod: str
     template_id: int | None = Field(default=None, foreign_key="template.id")
     port: int = Field(ge=1024, le=65535)
     start_map: str = "q2dm1"  # "random" picks a line from random_maps_file
     random_maps_file: str = "maps.txt"
     q2stats: bool = False
+    upload_demos: bool = False  # to the q2stats R2 bucket under the server's g_demo_hostname
     enabled: bool = True
     notes: str = ""
 

@@ -20,7 +20,7 @@
 
 	async function openForm() {
 		const mod = Object.keys(mods)[0];
-		form = { host_id: hosts[0]?.id, mod, template_id: null, name: '', port: 27910, start_map: mods[mod]?.start_map ?? 'q2dm1', q2stats: false };
+		form = { host_id: hosts[0]?.id, mod, template_id: null, hostname: '', name: '', idEdited: false, port: 27910, start_map: mods[mod]?.start_map ?? 'q2dm1', q2stats: false };
 		await suggestPort();
 	}
 
@@ -34,10 +34,17 @@
 		form.start_map = mods[mod]?.start_map ?? 'q2dm1';
 	}
 
+	// The id is internal (container, files, URLs); players see the hostname.
+	const slugify = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/, '');
+	function hostnameChanged() {
+		if (!form.idEdited) form.name = slugify(form.hostname);
+	}
+
 	async function create() {
 		error = '';
 		try {
-			const body = { ...form, port: Number(form.port), host_id: Number(form.host_id) };
+			const { idEdited, ...rest } = form;
+			const body = { ...rest, port: Number(form.port), host_id: Number(form.host_id) };
 			const server = await api('/servers', { method: 'POST', body });
 			goto(`/servers/${server.id}`);
 		} catch (e) {
@@ -86,7 +93,12 @@
 					{#each hosts as h}<option value={h.id}>{h.name} ({h.address})</option>{/each}
 				</select>
 			</label>
-			<label>Name (e.g. duel1)<input bind:value={form.name} required pattern="[a-z0-9][a-z0-9-]{'{0,31}'}" /></label>
+			<label class="wide">Server name shown to players (hostname)
+				<input bind:value={form.hostname} oninput={hostnameChanged} placeholder="dropslugs.com | OpenTDM #1 | DE" required />
+			</label>
+			<label>Server id (internal: a-z, 0-9, -)
+				<input bind:value={form.name} oninput={() => (form.idEdited = true)} required pattern="[a-z0-9][a-z0-9-]{'{0,31}'}" />
+			</label>
 			<label>UDP port<input type="number" bind:value={form.port} min="1024" max="65535" /></label>
 			<label>Start map ("random" = from maps.txt)<input bind:value={form.start_map} /></label>
 			<label class="check"><input type="checkbox" bind:checked={form.q2stats} /> Send stats to q2stats</label>
@@ -157,6 +169,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 		gap: 10px;
+	}
+	.wide {
+		grid-column: 1 / -1;
 	}
 	.check {
 		flex-direction: row;

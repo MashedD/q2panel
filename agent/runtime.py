@@ -68,10 +68,13 @@ def start_job(kind: str, work) -> Job:
     return job
 
 
-async def run(job: Job | None, *args: str, check: bool = True, quiet: bool = False) -> tuple[int, str]:
+async def run(job: Job | None, *args: str, check: bool = True, quiet: bool = False,
+              env: dict[str, str] | None = None) -> tuple[int, str]:
+    """Run a command; `env` adds variables (used for credentials, which must never be in argv)."""
     if job and not quiet:
         job.say("$ " + " ".join(args))
-    process = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    process = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+                                                   env={**os.environ, **env} if env else None)
     output = []
     assert process.stdout
     async for raw in process.stdout:

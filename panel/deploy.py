@@ -149,7 +149,14 @@ async def deploy(host_id: int, body: DeployBody, db: Session = Depends(session))
     files = render.bundle(spec)
     changed = [f["path"] for f in await _diff(host, files) if f["status"] != "same"]
     summary = f"{len(changed)} file(s) changed" if changed else "no file changes"
-    return await _start_apply(db, host, files, spec.versions, body.policy, summary)
+    result = await _start_apply(db, host, files, spec.versions, body.policy, summary)
+    from .files_api import sync_demo_upload
+
+    try:  # g_demo_hostname may have changed: keep the upload prefixes in step
+        await sync_demo_upload(db, host)
+    except HTTPException as error:
+        result["warning"] = f"demo upload not updated: {error.detail}"
+    return result
 
 
 async def _diff(host: Host, files: dict[str, str]) -> list[dict]:

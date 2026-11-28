@@ -170,7 +170,8 @@ def list_servers(db: Session = Depends(session)):
 
 def _validate_server(db: Session, data: ServerBase, server_id: int | None = None) -> None:
     if not SERVER_NAME.fullmatch(data.name):
-        raise HTTPException(422, "name: lowercase letters, digits and '-', max 32 chars")
+        raise HTTPException(422, "server id: lowercase letters, digits and '-', max 32 chars "
+                                 "(it is internal; the name players see is the hostname)")
     if data.mod not in catalog.game_mods():
         raise HTTPException(422, "unknown mod")
     if not db.get(Host, data.host_id):
@@ -190,12 +191,32 @@ def _validate_server(db: Session, data: ServerBase, server_id: int | None = None
             raise HTTPException(409, f"port {data.port} is already used by {other.name}")
 
 
+class ServerCreate(ServerBase):
+    hostname: str = ""  # name shown in server browsers; stored as the server layer's `hostname`
+
+
+def slugify(text: str) -> str:
+    """Server id from a display name: 'dropslugs.com | OpenTDM #1 | DE' -> 'dropslugs-com-opentdm-1-de'."""
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug[:32].rstrip("-") or "server"
+
+
 @router.post("/servers")
-def create_server(data: ServerBase, db: Session = Depends(session)):
+def create_server(data: ServerCreate, db: Session = Depends(session)):
+    hostname = data.hostname.strip()
+    if hostname:
+        error = catalog.validate("hostname", hostname)
+        if error:
+            raise HTTPException(422, f"hostname: {error}")
+    if not data.name and hostname:
+        data.name = slugify(hostname)
     _validate_server(db, data)
-    server = Server.model_validate(data)
+    server = Server.model_validate(data.model_dump(exclude={"hostname"}))
     db.add(server)
     db.flush()
+    if hostname:
+        db.add(Layer(kind="server", ref=str(server.id), data={"cvars": {"hostname": {"value": hostname, "flag": "set"}},
+                                                               "commands": []}))
     for name, meta in catalog.secret_names().items():
         if meta.get("generate") and name in catalog.game_mods()[server.mod].get("secrets", []):
             db.add(Secret(server_id=server.id, name=name, value_enc=secrets.encrypt(secrets.generate())))

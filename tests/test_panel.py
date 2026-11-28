@@ -159,6 +159,8 @@ def test_deploy_flow_with_fake_agent(panel, monkeypatch):
             return {"revision": None, "pending": {}, "services": {}, "legacy_ports": {}}
         if path.startswith("/images/"):
             return {"exists": False}
+        if path == "/settings":
+            return {}
         raise AssertionError(path)
 
     async def fake_resolve_all(db, force=False):
@@ -277,3 +279,53 @@ def test_opentdm_maplist_kind():
 
     assert _list_kind("opentdm", "maplist.txt") == "opentdm"
     assert _entries("opentdm", "# c\nq2dm1\nfoo 1\n") == {"q2dm1": "rotation", "foo": "vote"}
+
+
+def test_create_server_with_display_name(panel):
+    c, _ = panel
+    c.get("/login?token=launch-token")
+    host = c.post("/api/hosts", json={"name": "de", "address": "203.0.113.9"}).json()
+    created = c.post("/api/servers", json={"host_id": host["id"], "mod": "opentdm", "port": 27910,
+                                           "hostname": "dropslugs.com | OpenTDM #1 | DE"}).json()
+    assert created["name"] == "dropslugs-com-opentdm-1-de"
+    rows = {r["name"]: r for r in c.get(f"/api/servers/{created['id']}").json()["cvars"]}
+    assert rows["hostname"]["effective"] == "dropslugs.com | OpenTDM #1 | DE" and rows["hostname"]["source"] == "server"
+    bad = c.post("/api/servers", json={"host_id": host["id"], "name": "Bad Name", "mod": "opentdm", "port": 27911})
+    assert bad.status_code == 422 and "hostname" in bad.json()["detail"]
+
+
+def test_demo_upload_sync(panel, monkeypatch):
+    c, _ = panel
+    import panel.tunnels as tunnels_mod
+
+    pushed = []
+
+    async def fake_request(host, method, path, timeout=15, **kwargs):
+        if path == "/settings":
+            pushed.append(kwargs["json"]["demo_upload"])
+            return {}
+        if path == "/uploads":
+            return {"configured": True, "servers": {}}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(tunnels_mod.manager, "request", fake_request)
+    c.get("/login?token=launch-token")
+    host = c.post("/api/hosts", json={"name": "main", "address": "203.0.113.5"}).json()
+    s1 = c.post("/api/servers", json={"host_id": host["id"], "name": "tdm1", "mod": "opentdm", "port": 27910}).json()
+    s2 = c.post("/api/servers", json={"host_id": host["id"], "name": "tdm2", "mod": "opentdm", "port": 27911}).json()
+
+    # no g_demo_hostname yet -> refused and not saved
+    assert c.put(f"/api/servers/{s1['id']}/demo-upload", json={"enabled": True}).status_code == 422
+    c.put(f"/api/layers/server/{s1['id']}/cvars/g_demo_hostname", json={"value": "MDP"})
+    c.put(f"/api/layers/server/{s2['id']}/cvars/g_demo_hostname", json={"value": "MDP"})
+    assert c.put(f"/api/servers/{s1['id']}/demo-upload", json={"enabled": True}).json() == {"upload_demos": True}
+    assert c.put(f"/api/servers/{s2['id']}/demo-upload", json={"enabled": True}).status_code == 422  # duplicate prefix
+    c.put(f"/api/layers/server/{s2['id']}/cvars/g_demo_hostname", json={"value": "MDP2"})
+    c.put(f"/api/servers/{s2['id']}/demo-upload", json={"enabled": True})
+    assert pushed[-1] == {"servers": {"tdm1": "MDP", "tdm2": "MDP2"}}
+
+    assert c.put(f"/api/hosts/{host['id']}/demo-upload", json={"endpoint": "https://x.r2.cloudflarestorage.com"}).status_code == 422
+    status = c.put(f"/api/hosts/{host['id']}/demo-upload", json={"endpoint": "https://x.r2.cloudflarestorage.com",
+                                                                 "access_key_id": "id", "secret_access_key": "sec"}).json()
+    assert status["configured"] is True and "sec" not in str(status)
+    assert pushed[-1]["secret_access_key"] == "sec" and pushed[-1]["servers"]["tdm2"] == "MDP2"

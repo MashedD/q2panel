@@ -277,3 +277,97 @@ def change_maplist(file_id: int, body: MapListChange, db: Session = Depends(sess
     db.add(row)
     db.commit()
     return {"map": name, "mode": body.mode, "entries": len(_entries(kind, row.content))}
+
+
+# ---------- demo upload to q2stats (Cloudflare R2) ----------
+
+def _upload_creds(host: Host) -> dict:
+    import json
+
+    from . import secrets
+
+    return json.loads(secrets.decrypt(host.demo_upload_enc)) if host.demo_upload_enc else {}
+
+
+def demo_upload_servers(db: Session, host: Host) -> dict[str, str]:
+    """server name -> prefix (its effective g_demo_hostname) for servers with upload_demos."""
+    result = {}
+    for server in db.exec(select(Server).where(Server.host_id == host.id, Server.upload_demos == True)).all():  # noqa: E712
+        cvars, _ = render.resolve(state.server_spec(db, server))
+        result[server.name] = cvars.get("g_demo_hostname", {}).get("value", "")
+    return result
+
+
+async def sync_demo_upload(db: Session, host: Host) -> dict:
+    servers = demo_upload_servers(db, host)
+    bad = [name for name, prefix in servers.items() if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", prefix)]
+    if bad:
+        raise HTTPException(422, f"set g_demo_hostname (letters, digits, '-', '_') on: {', '.join(bad)}")
+    prefixes = list(servers.values())
+    if len(set(prefixes)) != len(prefixes):
+        raise HTTPException(422, "two servers share the same g_demo_hostname; q2stats needs a unique prefix per server")
+    return await _agent(host, "PUT", "/settings", json={"demo_upload": {**_upload_creds(host), "servers": servers}})
+
+
+class UploadCreds(BaseModel):
+    endpoint: str = ""
+    access_key_id: str = ""
+    secret_access_key: str = ""
+
+
+@router.put("/hosts/{host_id}/demo-upload")
+async def set_demo_upload(host_id: int, body: UploadCreds, db: Session = Depends(session)):
+    import json
+
+    from . import secrets
+
+    host = _host(db, host_id)
+    creds = {k: v.strip() for k, v in body.model_dump().items()}
+    if any(creds.values()) and not all(creds.values()):
+        raise HTTPException(422, "fill in all three: endpoint, access key id and secret access key (or none to disable)")
+    if creds["endpoint"] and not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?(/\S*)?", creds["endpoint"]):
+        raise HTTPException(422, "endpoint must be the https URL of the R2 account (from the bucket owner)")
+    host.demo_upload_enc = secrets.encrypt(json.dumps(creds)) if all(creds.values()) else ""
+    db.add(host)
+    db.commit()
+    await sync_demo_upload(db, host)
+    return await demo_upload_status(host_id, db)
+
+
+class UploadToggle(BaseModel):
+    enabled: bool
+
+
+@router.put("/servers/{server_id}/demo-upload")
+async def set_server_demo_upload(server_id: int, body: UploadToggle, db: Session = Depends(session)):
+    server = db.get(Server, server_id)
+    if not server:
+        raise HTTPException(404, "server not found")
+    previous = server.upload_demos
+    server.upload_demos = body.enabled
+    db.add(server)
+    db.commit()
+    try:
+        await sync_demo_upload(db, _host(db, server.host_id))
+    except HTTPException:
+        server.upload_demos = previous
+        db.add(server)
+        db.commit()
+        raise
+    return {"upload_demos": server.upload_demos}
+
+
+@router.get("/hosts/{host_id}/demo-upload")
+async def demo_upload_status(host_id: int, db: Session = Depends(session)):
+    host = _host(db, host_id)
+    creds = _upload_creds(host)
+    servers = []
+    for server in db.exec(select(Server).where(Server.host_id == host_id).order_by(Server.port)).all():
+        cvars, _ = render.resolve(state.server_spec(db, server))
+        servers.append({"id": server.id, "name": server.name, "upload_demos": server.upload_demos, "q2stats": server.q2stats,
+                        "prefix": cvars.get("g_demo_hostname", {}).get("value", "")})
+    try:
+        agent = await tunnels.request(host, "GET", "/uploads", timeout=30)
+    except (AgentUnavailable, httpx.HTTPError) as error:
+        agent = {"error": str(error)}
+    return {"configured": bool(creds), "endpoint": creds.get("endpoint", ""), "servers": servers, "agent": agent}

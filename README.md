@@ -78,6 +78,11 @@ fine, `scripts/remove-legacy-deployment.sh` removes the old containers, images, 
 - **Hosts → Alerts**: a Discord webhook per host. The agent itself posts when a server stops answering for 3 minutes,
   comes back, or the disk drops under 10% free, so alerts work while the panel is closed.
 - Game logs on the VPS are rotated hourly once over 50 MB (14 kept).
+- **Demos → Upload to q2stats**: finished demos of the servers you tick go to the q2stats Cloudflare R2 bucket as
+  `q2demos/<g_demo_hostname>/<file>` (like q2stats-utils' `upload-demos.sh`), so q2stats links each match to its demo.
+  Enter the R2 endpoint and keys from the bucket owner once per host; the agent checks every minute, skips demos that
+  are still recording, retries failures and sends one alert if uploads keep failing. Each server needs its own
+  `g_demo_hostname` and should have q2stats on.
 
 ## Development
 

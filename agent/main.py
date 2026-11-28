@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from q2lib import status as q2status
 
-from . import AGENT_VERSION, docker_api, files as gamefiles, monitor, runtime
+from . import AGENT_VERSION, docker_api, files as gamefiles, monitor, runtime, uploads
 
 ROOT = Path(os.environ.get("Q2_ROOT", "/opt/q2"))
 TOKEN_FILE = Path(os.environ.get("Q2_AGENT_TOKEN_FILE", ROOT / "agent" / "token"))
@@ -44,7 +44,8 @@ def require_token(authorization: str = Header(default="")) -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     loop = asyncio.get_running_loop()
-    tasks = [loop.create_task(runtime.pending_watcher()), loop.create_task(monitor.sampler())]
+    tasks = [loop.create_task(runtime.pending_watcher()), loop.create_task(monitor.sampler()),
+             loop.create_task(uploads.loop())]
     yield
     for task in tasks:
         task.cancel()
@@ -270,9 +271,11 @@ async def setup_downloads() -> dict:
 
 @app.get("/demos")
 async def demos() -> dict:
-    settings = runtime.settings()
-    return {"demos": await asyncio.to_thread(gamefiles.list_demos),
-            "settings": {**settings, "alert_webhook": bool(settings.get("alert_webhook"))}}
+    done = uploads.uploaded_names()
+    demos = await asyncio.to_thread(gamefiles.list_demos)
+    for demo in demos:
+        demo["uploaded"] = f"{demo['server']}/{demo['name']}" in done
+    return {"demos": demos, "settings": _public_settings(runtime.settings())}
 
 
 @app.get("/demos/{server}/{name}")
@@ -300,6 +303,14 @@ async def delete_demo(server: str, name: str) -> dict:
 class SettingsBody(BaseModel):
     demo_retention_days: int | None = None
     alert_webhook: str | None = None  # "" disables alerts
+    demo_upload: dict | None = None  # {endpoint, access_key_id, secret_access_key, servers: {name: prefix}}
+
+
+def _public_settings(saved: dict) -> dict:
+    """Settings without secrets."""
+    upload = saved.get("demo_upload") or {}
+    return {**saved, "alert_webhook": bool(saved.get("alert_webhook")),
+            "demo_upload": {"configured": uploads.credentials_set(upload), "servers": upload.get("servers") or {}}}
 
 
 @app.put("/settings")
@@ -311,8 +322,20 @@ async def put_settings(body: SettingsBody) -> dict:
         raise HTTPException(422, "demo_retention_days must be 0..3650 (0 keeps demos forever)")
     if values.get("alert_webhook") and not alerts.WEBHOOK.fullmatch(values["alert_webhook"]):
         raise HTTPException(422, "alert_webhook must be an https URL")
-    saved = runtime.save_settings(values)
-    return {**saved, "alert_webhook": bool(saved.get("alert_webhook"))}
+    if "demo_upload" in values:
+        upload = {k: str(v).strip() if k != "servers" else v for k, v in values["demo_upload"].items()
+                  if k in ("endpoint", "access_key_id", "secret_access_key", "servers")}
+        upload["servers"] = {str(k): str(v) for k, v in (upload.get("servers") or {}).items()}
+        error = uploads.validate(upload)
+        if error:
+            raise HTTPException(422, f"demo_upload: {error}")
+        values["demo_upload"] = upload
+    return _public_settings(runtime.save_settings(values))
+
+
+@app.get("/uploads")
+async def upload_status() -> dict:
+    return await asyncio.to_thread(uploads.summary)
 
 
 @app.post("/alerts/test")
