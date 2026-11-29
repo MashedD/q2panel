@@ -303,7 +303,7 @@ async def delete_demo(server: str, name: str) -> dict:
 class SettingsBody(BaseModel):
     demo_retention_days: int | None = None
     alert_webhook: str | None = None  # "" disables alerts
-    demo_upload: dict | None = None  # {endpoint, access_key_id, secret_access_key, servers: {name: prefix}}
+    demo_upload: dict | None = None  # {endpoint, bucket, access_key_id, secret_access_key, servers: {name: prefix}}
 
 
 def _public_settings(saved: dict) -> dict:
@@ -324,7 +324,7 @@ async def put_settings(body: SettingsBody) -> dict:
         raise HTTPException(422, "alert_webhook must be an https URL")
     if "demo_upload" in values:
         upload = {k: str(v).strip() if k != "servers" else v for k, v in values["demo_upload"].items()
-                  if k in ("endpoint", "access_key_id", "secret_access_key", "servers")}
+                  if k in ("endpoint", "bucket", "access_key_id", "secret_access_key", "servers")}
         upload["servers"] = {str(k): str(v) for k, v in (upload.get("servers") or {}).items()}
         error = uploads.validate(upload)
         if error:

@@ -314,6 +314,7 @@ async def sync_demo_upload(db: Session, host: Host) -> dict:
 
 class UploadCreds(BaseModel):
     endpoint: str = ""
+    bucket: str = ""  # empty: q2stats' default bucket (q2demos)
     access_key_id: str = ""
     secret_access_key: str = ""
 
@@ -326,11 +327,16 @@ async def set_demo_upload(host_id: int, body: UploadCreds, db: Session = Depends
 
     host = _host(db, host_id)
     creds = {k: v.strip() for k, v in body.model_dump().items()}
+    bucket = creds.pop("bucket")
     if any(creds.values()) and not all(creds.values()):
         raise HTTPException(422, "fill in all three: endpoint, access key id and secret access key (or none to disable)")
     if creds["endpoint"] and not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?(/\S*)?", creds["endpoint"]):
         raise HTTPException(422, "endpoint must be the https URL of the R2 account (from the bucket owner)")
-    host.demo_upload_enc = secrets.encrypt(json.dumps(creds)) if all(creds.values()) else ""
+    if bucket and not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket):
+        raise HTTPException(422, "bucket must be 3-63 lowercase letters, digits, '.' or '-'")
+    if bucket:
+        creds["bucket"] = bucket
+    host.demo_upload_enc = secrets.encrypt(json.dumps(creds)) if creds["endpoint"] else ""
     db.add(host)
     db.commit()
     await sync_demo_upload(db, host)
@@ -373,4 +379,5 @@ async def demo_upload_status(host_id: int, db: Session = Depends(session)):
         agent = await tunnels.request(host, "GET", "/uploads", timeout=30)
     except (AgentUnavailable, httpx.HTTPError) as error:
         agent = {"error": str(error)}
-    return {"configured": bool(creds), "endpoint": creds.get("endpoint", ""), "servers": servers, "agent": agent}
+    return {"configured": bool(creds), "endpoint": creds.get("endpoint", ""),
+            "bucket": creds.get("bucket", "q2demos") if creds else "", "servers": servers, "agent": agent}

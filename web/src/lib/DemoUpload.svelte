@@ -51,16 +51,16 @@
 		<strong>Upload to q2stats</strong>
 		<span class="muted">{hostName}</span>
 		{#if data}
-			{#if data.configured}<span class="badge ok">R2 credentials set</span>{:else}<span class="badge warn">waiting for R2 credentials</span>{/if}
+			{#if data.configured}<span class="badge ok">R2 credentials set · bucket {data.bucket}</span>{:else}<span class="badge warn">waiting for R2 credentials</span>{/if}
 		{/if}
 		<span class="spacer"></span>
-		<button onclick={() => (form = form ? null : { endpoint: data?.endpoint ?? '', access_key_id: '', secret_access_key: '' })}>
+		<button onclick={() => (form = form ? null : { endpoint: data?.endpoint ?? '', bucket: data?.bucket ?? '', access_key_id: '', secret_access_key: '' })}>
 			{data?.configured ? 'Change credentials' : 'Enter credentials'}
 		</button>
 		<button onclick={load}>Refresh</button>
 	</div>
 	<p class="muted small">
-		Finished demos go to the q2stats Cloudflare R2 bucket as <code>q2demos/&lt;g_demo_hostname&gt;/&lt;file&gt;</code>, so
+		Finished demos go to the q2stats Cloudflare R2 bucket as <code>&lt;bucket&gt;/&lt;g_demo_hostname&gt;/&lt;file&gt;</code>, so
 		q2stats links each match to its demo. Only useful on servers that also send stats (q2stats on). The credentials come
 		from the bucket owner (wst).
 	</p>
@@ -69,6 +69,7 @@
 	{#if form}
 		<form class="creds" onsubmit={(e) => { e.preventDefault(); saveCreds(); }}>
 			<label>R2 endpoint<input bind:value={form.endpoint} placeholder="https://<account>.r2.cloudflarestorage.com" /></label>
+			<label>Bucket<input bind:value={form.bucket} placeholder="q2demos" autocomplete="off" /></label>
 			<label>Access key id<input bind:value={form.access_key_id} autocomplete="off" /></label>
 			<label>Secret access key<input type="password" bind:value={form.secret_access_key} autocomplete="new-password" /></label>
 			<div class="row">

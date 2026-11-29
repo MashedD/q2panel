@@ -18,7 +18,8 @@ from pathlib import Path
 
 from . import runtime
 
-BUCKET = "q2demos"
+BUCKET = "q2demos"  # q2stats' default bucket; the bucket owner can give another one
+BUCKET_NAME = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 PREFIX = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 ENDPOINT = re.compile(r"^https://[A-Za-z0-9.-]+(:\d+)?(/\S*)?$")
 DEMO = re.compile(r"\.mvd2(\.gz)?$")
@@ -32,6 +33,10 @@ def config() -> dict:
     return runtime.settings().get("demo_upload") or {}
 
 
+def bucket(cfg: dict) -> str:
+    return cfg.get("bucket") or BUCKET
+
+
 def credentials_set(cfg: dict) -> bool:
     return bool(cfg.get("endpoint") and cfg.get("access_key_id") and cfg.get("secret_access_key"))
 
@@ -40,6 +45,8 @@ def validate(cfg: dict) -> str | None:
     """Error message for an invalid demo_upload config, else None."""
     if cfg.get("endpoint") and not ENDPOINT.fullmatch(cfg["endpoint"]):
         return "endpoint must be an https URL"
+    if cfg.get("bucket") and not BUCKET_NAME.fullmatch(cfg["bucket"]):
+        return "bucket must be 3-63 lowercase letters, digits, '.' or '-'"
     prefixes = list((cfg.get("servers") or {}).values())
     for prefix in prefixes:
         if not PREFIX.fullmatch(prefix or ""):
@@ -95,11 +102,15 @@ BANDWIDTH_LIMIT = "2M"  # bytes/s; a demo is ~1 MB
 
 
 async def upload(cfg: dict, prefix: str, path: Path) -> tuple[bool, str]:
-    target = f":s3:{BUCKET}/{prefix}/{path.name}"
+    target = f":s3:{bucket(cfg)}/{prefix}/{path.name}"
     code, output = await runtime.run(
         None, *LOW_PRIORITY, "rclone", "copyto", str(path), target, "--bwlimit", BANDWIDTH_LIMIT,
         "--s3-provider", "Cloudflare", "--s3-endpoint", cfg["endpoint"], "--s3-region", "auto",
-        "--s3-no-check-bucket", "--contimeout", "10s", "--retries", "4", "--quiet",
+        "--s3-no-check-bucket",
+        # q2stats' buckets accept PUT but answer rclone's verifying HEAD with 501; R2 still checks the
+        # upload against the Content-MD5 rclone sends.
+        "--s3-no-head",
+        "--contimeout", "10s", "--retries", "4", "--quiet",
         check=False, quiet=True,
         env={"RCLONE_S3_ACCESS_KEY_ID": cfg["access_key_id"], "RCLONE_S3_SECRET_ACCESS_KEY": cfg["secret_access_key"]},
     )
@@ -119,7 +130,7 @@ async def run_round() -> dict:
         if ok:
             info = path.stat()
             state[f"{server}/{path.name}"] = {"size": info.st_size, "mtime": info.st_mtime,
-                                              "object": f"{BUCKET}/{prefix}/{path.name}", "time": time.time()}
+                                              "object": f"{bucket(cfg)}/{prefix}/{path.name}", "time": time.time()}
             save_state(state)
             uploaded += 1
         else:
@@ -152,6 +163,7 @@ def summary() -> dict:
     return {
         "configured": credentials_set(cfg),
         "endpoint": cfg.get("endpoint", ""),
+        "bucket": bucket(cfg),
         "servers": {name: {"prefix": prefix, "uploaded": done.get(name, 0), "waiting": waiting.get(name, 0)}
                     for name, prefix in sorted((cfg.get("servers") or {}).items())},
         "recent": recent,
