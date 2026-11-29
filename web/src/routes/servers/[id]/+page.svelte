@@ -41,7 +41,7 @@
 	async function saveGeneral() {
 		error = message = '';
 		try {
-			const { id: _, host, template, ...body } = general;
+			const { id: _, host, template, proxy, ...body } = general;
 			body.port = Number(body.port);
 			await api(`/servers/${id}`, { method: 'PUT', body });
 			general = null;
@@ -188,6 +188,11 @@
 				<label>Start map ("random" for a random line of the maps file)<input bind:value={general.start_map} /></label>
 				<label>Maps file for "random"<input bind:value={general.random_maps_file} /></label>
 				<label class="check"><input type="checkbox" bind:checked={general.q2stats} /> Send stats to q2stats</label>
+				{#if general.proxy}
+					<label class="check" title="Off: the mod runs without q2admin (no lrcon, q2admin bans, flood or cvar checks). Restarts the server on deploy.">
+						<input type="checkbox" bind:checked={general.q2admin} /> Load {general.proxy} (admin proxy)
+					</label>
+				{/if}
 				<label class="check"><input type="checkbox" bind:checked={general.enabled} /> Enabled</label>
 			</div>
 			<label>Notes<textarea rows="2" bind:value={general.notes}></textarea></label>

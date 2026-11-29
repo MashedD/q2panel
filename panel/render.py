@@ -34,6 +34,7 @@ class ServerSpec:
     start_map: str = "q2dm1"
     random_maps_file: str = "maps.txt"
     q2stats: bool = False
+    q2admin: bool = True
     enabled: bool = True
     layers: dict[str, dict] = field(default_factory=dict)  # kind -> layer data (already picked for this server)
     secrets: dict[str, str] = field(default_factory=dict)
@@ -68,6 +69,19 @@ def _cvar_line(name: str, entry: dict) -> str:
     return f"{line} // {entry['comment']}" if entry.get("comment") else line
 
 
+def proxy_enabled(server: ServerSpec) -> bool:
+    return bool(catalog.game_mods()[server.mod].get("proxy")) and server.q2admin
+
+
+def proxy_command_skipped(server: ServerSpec, text: str) -> bool:
+    """Commands that only the proxy understands (q2admin's addlrconcmd...) are dropped when it is off."""
+    proxy = catalog.game_mods()[server.mod].get("proxy")
+    if not proxy or server.q2admin:
+        return False
+    words = text.split()
+    return bool(words) and words[0].lower() in catalog.components()[proxy].get("commands", [])
+
+
 def server_cfg(server: ServerSpec) -> str:
     cvars, commands = resolve(server)
     out = [f"// Managed by q2panel. Do not edit on the server; changes are overwritten.",
@@ -83,7 +97,7 @@ def server_cfg(server: ServerSpec) -> str:
             out.append(f"// --- {kind} ---")
             out.extend(_cvar_line(n, cvars[n]) for n in names)
             out.append("")
-    post = [c for c in commands if c.get("when") != "pre"]
+    post = [c for c in commands if c.get("when") != "pre" and not proxy_command_skipped(server, c["text"])]
     if post:
         out.append("// --- commands ---")
         out.extend(c["text"] for c in post)
@@ -151,7 +165,12 @@ def config_hash(*parts: str) -> str:
 def _service(server: ServerSpec, mod_files: dict[str, str], tag: str = "", digest: str = "") -> dict:
     mod = catalog.game_mods()[server.mod]
     gamedir = f"{GAME_ROOT}/{mod['gamedir']}"
-    base = ["./q2proded", "+set", "game", mod["gamedir"], "+set", "net_port", str(server.port), "+exec", "q2-server.cfg"]
+    base = ["./q2proded", "+set", "game", mod["gamedir"], "+set", "net_port", str(server.port)]
+    if mod.get("proxy") and not server.q2admin:
+        # The image installs the proxy as the mod's gamex86_64.so and the mod itself next to it;
+        # sys_forcegamelib makes Q2PRO load the mod directly.
+        base += ["+set", "sys_forcegamelib", f"{gamedir}/gamex86_64-{mod['gamedir']}.so"]
+    base += ["+exec", "q2-server.cfg"]
     if server.start_map == "random":
         args = " ".join(base)
         command = ["bash", "-c", f'MAP=$$(shuf -n1 {mod["gamedir"]}/{server.random_maps_file}); exec {args} +map "$$MAP"']

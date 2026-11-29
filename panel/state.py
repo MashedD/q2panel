@@ -38,7 +38,7 @@ def server_secrets(db: Session, server: Server) -> dict[str, str]:
 def server_spec(db: Session, server: Server) -> render.ServerSpec:
     return render.ServerSpec(
         name=server.name, mod=server.mod, port=server.port, start_map=server.start_map,
-        random_maps_file=server.random_maps_file, q2stats=server.q2stats, enabled=server.enabled,
+        random_maps_file=server.random_maps_file, q2stats=server.q2stats, q2admin=server.q2admin, enabled=server.enabled,
         layers=server_layers(db, server), secrets=server_secrets(db, server),
     )
 

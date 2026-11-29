@@ -160,7 +160,9 @@ def set_commands(kind: str, body: Commands, ref: str = "", db: Session = Depends
 def _server_row(db: Session, server: Server) -> dict:
     host = db.get(Host, server.host_id)
     template = db.get(Template, server.template_id) if server.template_id else None
-    return {**server.model_dump(), "host": host.name if host else "?", "template": template.name if template else None}
+    proxy = catalog.game_mods().get(server.mod, {}).get("proxy")
+    return {**server.model_dump(), "host": host.name if host else "?", "template": template.name if template else None,
+            "proxy": proxy}
 
 
 @router.get("/servers")

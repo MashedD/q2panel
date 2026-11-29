@@ -20,7 +20,7 @@
 
 	async function openForm() {
 		const mod = Object.keys(mods)[0];
-		form = { host_id: hosts[0]?.id, mod, template_id: null, hostname: '', name: '', idEdited: false, port: 27910, start_map: mods[mod]?.start_map ?? 'q2dm1', q2stats: false };
+		form = { host_id: hosts[0]?.id, mod, template_id: null, hostname: '', name: '', idEdited: false, port: 27910, start_map: mods[mod]?.start_map ?? 'q2dm1', q2stats: false, q2admin: true };
 		await suggestPort();
 	}
 
@@ -102,6 +102,9 @@
 			<label>UDP port<input type="number" bind:value={form.port} min="1024" max="65535" /></label>
 			<label>Start map ("random" = from maps.txt)<input bind:value={form.start_map} /></label>
 			<label class="check"><input type="checkbox" bind:checked={form.q2stats} /> Send stats to q2stats</label>
+			{#if mods[form.mod]?.proxy}
+				<label class="check"><input type="checkbox" bind:checked={form.q2admin} /> Load {mods[form.mod].proxy} (admin proxy)</label>
+			{/if}
 		</div>
 		{#if form.template_id}
 			<p class="muted">{templates.find((t) => t.id === form.template_id)?.description}</p>
@@ -118,7 +121,7 @@
 	<section class="card group">
 		<h3>{group.host.name} <span class="muted">{group.host.address}</span></h3>
 		<table>
-			<thead><tr><th>Name</th><th>Mod</th><th>Template</th><th>Port</th><th>Start map</th><th>q2stats</th><th></th></tr></thead>
+			<thead><tr><th>Name</th><th>Mod</th><th>Template</th><th>Port</th><th>Start map</th><th>q2stats</th><th>q2admin</th><th></th></tr></thead>
 			<tbody>
 				{#each group.servers as s (s.id)}
 					<tr>
@@ -128,10 +131,11 @@
 						<td>{s.port}</td>
 						<td>{s.start_map}</td>
 						<td>{s.q2stats ? 'yes' : '–'}</td>
+							<td>{s.proxy ? (s.q2admin ? 'yes' : 'off') : '–'}</td>
 						<td style="text-align:right"><a href="/servers/{s.id}">Configure →</a></td>
 					</tr>
 				{:else}
-					<tr><td colspan="7" class="muted">No servers on this host.</td></tr>
+					<tr><td colspan="8" class="muted">No servers on this host.</td></tr>
 				{/each}
 			</tbody>
 		</table>

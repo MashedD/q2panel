@@ -55,6 +55,7 @@ class ServerBase(SQLModel):
     start_map: str = "q2dm1"  # "random" picks a line from random_maps_file
     random_maps_file: str = "maps.txt"
     q2stats: bool = False
+    q2admin: bool = True  # load the mod's proxy (q2admin) in front of it, when the mod has one
     upload_demos: bool = False  # to the q2stats R2 bucket under the server's g_demo_hostname
     enabled: bool = True
     notes: str = ""

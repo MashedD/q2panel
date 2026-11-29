@@ -75,3 +75,20 @@ def test_reset_cfg_reapplies_server_and_template_settings():
     bundle = render.bundle(render.HostSpec("h", [spec], {"opentdm": {"defaults.cfg": "x"}}, {"q2pro": "x"}))
     assert "servers/duel/reset.cfg" in bundle
     assert "./servers/duel/reset.cfg:/q2pro-server/opentdm/q2-reset.cfg:ro" in json.loads(bundle["compose.yml"])["services"]["quake2-duel"]["volumes"]
+
+
+def test_q2admin_can_be_switched_off():
+    layers = {"mod": {"commands": [{"text": 'addlrconcmd "status"', "when": "post"}, {"text": "setmaster x", "when": "post"}]}}
+    on = render.ServerSpec("duel", "opentdm", 27912, layers=layers)
+    off = render.ServerSpec("duel", "opentdm", 27912, q2admin=False, layers=layers)
+    bundle = render.bundle(render.HostSpec("h", [on], {}, {"q2pro": "x"}))
+    assert "sys_forcegamelib" not in json.loads(bundle["compose.yml"])["services"]["quake2-duel"]["command"]
+    assert "addlrconcmd" in render.server_cfg(on)
+    bundle = render.bundle(render.HostSpec("h", [off], {}, {"q2pro": "x"}))
+    command = json.loads(bundle["compose.yml"])["services"]["quake2-duel"]["command"]
+    assert command[command.index("sys_forcegamelib") + 1] == "/q2pro-server/opentdm/gamex86_64-opentdm.so"
+    assert command.index("sys_forcegamelib") < command.index("+exec")
+    assert "addlrconcmd" not in render.server_cfg(off) and "setmaster x" in render.server_cfg(off)
+    # mods without a proxy ignore the flag
+    ffa = render.ServerSpec("ffa", "openffa", 27913, q2admin=False)
+    assert "sys_forcegamelib" not in json.loads(render.bundle(render.HostSpec("h", [ffa], {}, {"q2pro": "x"}))["compose.yml"])["services"]["quake2-ffa"]["command"]

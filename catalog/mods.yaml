@@ -13,6 +13,7 @@ components:
     repo: https://github.com/MashedD/q2admin.git
     ref: c774f7c07bde4004020561b818d9595daf119062
     desc: Server-side admin proxy (bans, flood and cvar checks, votes) loaded in front of a mod.
+    commands: [addlrconcmd]  # console commands only q2admin knows; left out when it is switched off
   opentdm:
     kind: mod
     title: OpenTDM
