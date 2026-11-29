@@ -5,7 +5,7 @@ components:
     kind: engine
     title: Q2PRO
     repo: https://github.com/MashedD/q2pro.git
-    ref: v1.7.0
+    ref: v1.7.4
     desc: Enhanced Quake 2 dedicated server (q2proded) with MVD demos, anticheat support and HTTP downloads.
   q2admin:
     kind: proxy
@@ -18,7 +18,7 @@ components:
     kind: mod
     title: OpenTDM
     repo: https://github.com/MashedD/opentdm.git
-    ref: v1.1.0
+    ref: v1.3.0
     gamedir: opentdm
     proxy: q2admin
     desc: Team deathmatch, instagib TDM and duel with ready-up, votes, timeouts and stats.
@@ -29,7 +29,7 @@ components:
     kind: mod
     title: OpenFFA
     repo: https://github.com/MashedD/openffa.git
-    ref: v1.1.0
+    ref: v1.1.1
     gamedir: openffa
     desc: Free-for-all deathmatch with map votes, instagib, highscores and warmup.
     secrets: [rcon_password, sv_reserved_password, g_admin_password, sv_password]
