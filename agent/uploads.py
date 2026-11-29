@@ -88,10 +88,16 @@ def candidates(cfg: dict, state: dict, now: float | None = None) -> list[tuple[s
     return result
 
 
+# Uploads share the VPS with the game servers: lowest CPU and disk priority, and a bandwidth cap so
+# a backlog never fills the uplink the players' packets use.
+LOW_PRIORITY = ("nice", "-n", "19", "ionice", "-c", "3")
+BANDWIDTH_LIMIT = "2M"  # bytes/s; a demo is ~1 MB
+
+
 async def upload(cfg: dict, prefix: str, path: Path) -> tuple[bool, str]:
     target = f":s3:{BUCKET}/{prefix}/{path.name}"
     code, output = await runtime.run(
-        None, "rclone", "copyto", str(path), target,
+        None, *LOW_PRIORITY, "rclone", "copyto", str(path), target, "--bwlimit", BANDWIDTH_LIMIT,
         "--s3-provider", "Cloudflare", "--s3-endpoint", cfg["endpoint"], "--s3-region", "auto",
         "--s3-no-check-bucket", "--contimeout", "10s", "--retries", "4", "--quiet",
         check=False, quiet=True,
