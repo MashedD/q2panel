@@ -295,7 +295,7 @@ def setup_nginx(job: runtime.Job) -> dict:
 
 # ---------- demos ----------
 
-DEMO_NAME = re.compile(r"^[A-Za-z0-9_\-.+]+$")
+DEMO_NAME = re.compile(r"^[A-Za-z0-9_\-.+#]+$")  # "#" from hostnames like "OpenTDM #3"
 SERVER_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 
 

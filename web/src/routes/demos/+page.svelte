@@ -37,7 +37,7 @@
 		if (confirm !== key) return (confirm = key);
 		confirm = '';
 		try {
-			await api(`/hosts/${r.host_id}/demos/${r.server}/${r.name}`, { method: 'DELETE' });
+			await api(`/hosts/${r.host_id}/demos/${r.server}/${encodeURIComponent(r.name)}`, { method: 'DELETE' });
 			await load();
 		} catch (e) {
 			error = e.message;

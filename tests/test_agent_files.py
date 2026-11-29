@@ -107,3 +107,17 @@ def test_demos(root, monkeypatch):
     assert files.prune_demos(30) == 1 and not (demos / "old.mvd2").exists()
     assert c.put("/settings", json={"demo_retention_days": 7}, headers=H).json()["demo_retention_days"] == 7
     assert c.delete("/demos/duel1/new.mvd2", headers=H).json() == {"ok": True}
+
+
+def test_demo_with_hash_in_name_can_be_downloaded_and_deleted(root, monkeypatch):
+    monkeypatch.setenv("Q2_AGENT_TOKEN", TOKEN)
+    demos = root / "state/tdm3/demos"
+    demos.mkdir(parents=True)
+    name = "dropslugs.com___OpenTDM_#3___DE_20261129-033342_medusa.mvd2"
+    (demos / name).write_bytes(b"demo")
+    with pytest.raises(ValueError):
+        files.demo_path("tdm3", "../x.mvd2")
+    c = TestClient(main.app)
+    url = "/demos/tdm3/" + name.replace("#", "%23")
+    assert c.get(url, headers=H).content == b"demo"
+    assert c.delete(url, headers=H).status_code == 200 and not (demos / name).exists()

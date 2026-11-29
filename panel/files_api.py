@@ -147,7 +147,7 @@ async def demos(db: Session = Depends(session)):
     return {"hosts": await asyncio.gather(*(one(h) for h in hosts))}
 
 
-DEMO_PART = re.compile(r"^[A-Za-z0-9_\-.+]+$")
+DEMO_PART = re.compile(r"^[A-Za-z0-9_\-.+#]+$")  # "#" from hostnames like "OpenTDM #3"
 
 
 @router.get("/hosts/{host_id}/demos/{server}/{name}")
@@ -156,7 +156,7 @@ async def download_demo(host_id: int, server: str, name: str, db: Session = Depe
     if not DEMO_PART.fullmatch(server) or not DEMO_PART.fullmatch(name):
         raise HTTPException(422, "invalid demo name")
     try:
-        response = await tunnels.stream(host, "GET", f"/demos/{server}/{name}")
+        response = await tunnels.stream(host, "GET", f"/demos/{server}/{quote(name)}")
     except AgentUnavailable as error:
         raise HTTPException(502, str(error)) from error
     if response.status_code != 200:
@@ -171,7 +171,7 @@ async def download_demo(host_id: int, server: str, name: str, db: Session = Depe
         finally:
             await response.aclose()
             await response.extensions["q2_client"].aclose()
-    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    headers = {"Content-Disposition": f"attachment; filename=\"{name}\"; filename*=UTF-8''{quote(name)}"}
     if "content-length" in response.headers:
         headers["Content-Length"] = response.headers["content-length"]
     return StreamingResponse(body(), media_type="application/octet-stream", headers=headers)
@@ -181,7 +181,7 @@ async def download_demo(host_id: int, server: str, name: str, db: Session = Depe
 async def delete_demo(host_id: int, server: str, name: str, db: Session = Depends(session)):
     if not DEMO_PART.fullmatch(server) or not DEMO_PART.fullmatch(name):
         raise HTTPException(422, "invalid demo name")
-    return await _agent(_host(db, host_id), "DELETE", f"/demos/{server}/{name}")
+    return await _agent(_host(db, host_id), "DELETE", f"/demos/{server}/{quote(name)}")
 
 
 class Retention(BaseModel):
