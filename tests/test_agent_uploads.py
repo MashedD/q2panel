@@ -49,8 +49,7 @@ async def test_round_uploads_with_rclone_and_env(root, monkeypatch):
     result = await uploads.run_round()
     assert result == {"uploaded": 2, "failed": 0}
     args, env = calls[0]
-    assert args[:6] == ("nice", "-n", "19", "ionice", "-c", "3")
-    assert args[6:10] == ("rclone", "copyto", str(root / "state/tdm1/demos/MDP_a_q2dm1.mvd2"), ":s3:q2demos/MDP/MDP_a_q2dm1.mvd2")
+    assert args[:4] == ("rclone", "copyto", str(root / "state/tdm1/demos/MDP_a_q2dm1.mvd2"), ":s3:q2demos/MDP/MDP_a_q2dm1.mvd2")
     assert "SECRET" not in " ".join(args) and env == {"RCLONE_S3_ACCESS_KEY_ID": "KEYID", "RCLONE_S3_SECRET_ACCESS_KEY": "SECRET"}
     assert "--s3-provider" in args and "Cloudflare" in args and "--s3-no-head" in args
     assert (await uploads.run_round()) == {"uploaded": 0, "failed": 0}  # nothing left
@@ -108,7 +107,7 @@ async def test_custom_bucket(root, monkeypatch):
 
     monkeypatch.setattr(runtime, "run", fake_run)
     await uploads.run_round()
-    assert calls[0][9] == ":s3:q2demos-ds/MDP/MDP_a_q2dm1.mvd2"
+    assert calls[0][3] == ":s3:q2demos-ds/MDP/MDP_a_q2dm1.mvd2"
     assert uploads.summary()["bucket"] == "q2demos-ds"
     assert uploads.validate({**CFG, "bucket": "Bad_Bucket"})
     assert uploads.validate({**CFG, "bucket": "q2demos-ds"}) is None
