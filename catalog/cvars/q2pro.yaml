@@ -88,10 +88,10 @@ cvars:
   - {name: sys_forcegamelib, type: string, default: "", category: System, restart: server, desc: Path of a game library to load before searching the game directory.}
 
   # --- Anticheat (r1ch.net) ---
-  - {name: anticheat, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: map, desc: "Anticheat requirement shortcut: 0 off, 1 optional, 2 required. sv_anticheat_required gives finer control."}
+  - {name: anticheat, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: none, desc: "Read-only: the server sets it (to sv_anticheat_required) once the anticheat backend is ready, to show it in serverinfo. Setting it has no effect; use sv_anticheat_required."}
   - {name: sv_anticheat_required, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: map, desc: "0 off, 1 optional (clients without it may play), 2 required."}
   - {name: sv_anticheat_message, type: string, default: "", category: Anticheat, restart: none, desc: Message shown to clients without anticheat.}
-  - {name: sv_anticheat_badfile_action, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: none, desc: "On a modified file: 0 kick, 1 notify everyone, 2 notify the client only."}
+  - {name: sv_anticheat_badfile_action, type: enum, default: 0, options: [0, 1, 2], category: Anticheat, restart: none, desc: "On a modified file: 0 kick, 1 tell only that client, 2 announce to everyone."}
   - {name: sv_anticheat_badfile_max, type: int, default: 0, min: 0, category: Anticheat, restart: none, desc: Kick after this many bad files. 0 = never.}
   - {name: sv_anticheat_badfile_message, type: string, default: "", category: Anticheat, restart: none, desc: Message for clients with bad files.}
   - {name: sv_anticheat_error_action, type: enum, default: 0, options: [0, 1], category: Anticheat, restart: none, desc: "If the anticheat backend is unreachable: 0 let players play, 1 refuse them."}
