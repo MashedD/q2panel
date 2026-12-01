@@ -144,6 +144,16 @@ def _udp_port(service: dict) -> int:
     return int(service["ports"][0].split(":", 1)[0])
 
 
+def published_ports(services: dict[str, dict]) -> list[tuple[str, int]]:
+    """(protocol, host port) of every port our services publish, for the firewall."""
+    out = set()
+    for service in services.values():
+        for spec in service.get("ports", []):
+            port, _, proto = spec.partition("/")
+            out.add((proto or "tcp", int(port.split(":", 1)[0])))
+    return sorted(out)
+
+
 def prepare_dirs(services: dict[str, dict]) -> None:
     """Create bind-mount sources (state dirs owned by the game user, data/baseq2)."""
     (ROOT / "data" / "baseq2").mkdir(parents=True, exist_ok=True)
@@ -255,7 +265,7 @@ async def pending_watcher() -> None:
         tick += 1
         try:
             if tick % 3 == 1:  # keep our firewall hook first in DOCKER-USER
-                await firewall.ensure([_udp_port(s) for s in desired_services().values()])
+                await firewall.ensure(published_ports(desired_services()))
             if tick % 180 == 1:  # about hourly: demo retention
                 from . import files
 
@@ -307,7 +317,7 @@ async def apply(job: Job, body: dict) -> dict:
     write_files(body["files"], body.get("revision"), job)
     services = desired_services()
     prepare_dirs(services)
-    for line in await firewall.ensure([_udp_port(s) for s in services.values()]):
+    for line in await firewall.ensure(published_ports(services)):
         job.say(line)
     result = await converge(job, body.get("policy", "when-empty"))
     await prune_images(job, image["tag"])

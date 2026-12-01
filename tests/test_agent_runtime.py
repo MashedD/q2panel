@@ -95,3 +95,8 @@ async def test_prune_images_keeps_current_and_recent(root, monkeypatch):
     await runtime.prune_images(None, "q2-server:cur")
     removed = [a[2] for a in calls if a[:2] == ("docker", "rmi")]
     assert removed == ["q2-server:old3", "q2-server:old4"]
+
+
+def test_published_ports():
+    services = {"quake2-a": {"ports": ["27910:27910/udp", "27910:27910/tcp"]}, "quake2-b": {"ports": ["27911:27911/udp"]}}
+    assert runtime.published_ports(services) == [("tcp", 27910), ("udp", 27910), ("udp", 27911)]

@@ -57,7 +57,8 @@ def test_compose_render():
     bundle = render.bundle(host, masked=True)
     compose = json.loads(bundle["compose.yml"])
     tdm1 = compose["services"]["quake2-opentdm1"]
-    assert tdm1["ports"] == ["27910:27910/udp"]
+    # the legacy setup streams MVD (sv_mvd_enable 2): relays connect over TCP on the game port
+    assert tdm1["ports"] == ["27910:27910/udp", "27910:27910/tcp"]
     assert "shuf -n1 opentdm/maps.txt" in tdm1["command"][2]
     assert "./games/opentdm/configs:/q2pro-server/opentdm/configs:ro" in tdm1["volumes"]
     assert 'set g_send_stats "1"' in bundle["servers/opentdm1/server.cfg"]

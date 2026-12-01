@@ -162,7 +162,16 @@ def config_hash(*parts: str) -> str:
     return digest.hexdigest()[:16]
 
 
-def _service(server: ServerSpec, mod_files: dict[str, str], tag: str = "", digest: str = "") -> dict:
+def mvd_streaming(server: ServerSpec) -> bool:
+    """sv_mvd_enable 2 makes Q2PRO listen on TCP (same port) for MVD/GTV relays (`mvdconnect`)."""
+    cvars, _ = resolve(server)
+    try:
+        return int(str(cvars.get("sv_mvd_enable", {}).get("value", "0")).strip('"')) > 1
+    except ValueError:
+        return False
+
+
+def _service(server: ServerSpec, mod_files: dict[str, str], tag: str = "") -> dict:
     mod = catalog.game_mods()[server.mod]
     gamedir = f"{GAME_ROOT}/{mod['gamedir']}"
     base = ["./q2proded", "+set", "game", mod["gamedir"], "+set", "net_port", str(server.port)]
@@ -189,11 +198,12 @@ def _service(server: ServerSpec, mod_files: dict[str, str], tag: str = "", diges
     return {
         "image": f"q2-server:{tag}" if tag else "q2-server:${Q2_IMAGE_TAG}",
         "command": command,
-        "ports": [f"{server.port}:{server.port}/udp"],
+        # The game's UDP port comes first (the agent reads it from ports[0]).
+        "ports": [f"{server.port}:{server.port}/udp"] + ([f"{server.port}:{server.port}/tcp"] if mvd_streaming(server) else []),
         "volumes": volumes,
         # q2.config-hash changes whenever anything the server reads changes, so
         # `docker compose up` recreates exactly the affected containers.
-        "labels": {"q2.managed": "true", "q2.server": server.name, "q2.mod": server.mod, "q2.config-hash": digest},
+        "labels": {"q2.managed": "true", "q2.server": server.name, "q2.mod": server.mod, "q2.config-hash": ""},
         "restart": "unless-stopped",
         "init": True,
         "user": f"{GAME_UID}:{GAME_UID}",
@@ -216,8 +226,12 @@ def compose(host: HostSpec) -> str:
         if not s.enabled:
             continue
         files = host.mod_files.get(s.mod, {})
-        digest = config_hash(tag, server_cfg(s), secrets_cfg(s), reset_cfg(s), *(f"{p}\n{c}" for p, c in sorted(files.items())))
-        services[f"quake2-{s.name}"] = _service(s, files, tag, digest)
+        service = _service(s, files, tag)
+        # ports are hashed too: the agent recreates a container only when this label changes
+        digest = config_hash(tag, server_cfg(s), secrets_cfg(s), reset_cfg(s), *service["ports"],
+                             *(f"{p}\n{c}" for p, c in sorted(files.items())))
+        service["labels"]["q2.config-hash"] = digest
+        services[f"quake2-{s.name}"] = service
     return json.dumps({"name": "q2", "services": services}, indent=2) + "\n"
 
 

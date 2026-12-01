@@ -38,14 +38,15 @@ class FakeIptables:
 async def test_firewall_hook_stays_first(monkeypatch):
     fake = FakeIptables()
     monkeypatch.setattr(firewall, "_cmd", fake)
-    assert "installed" in await firewall._ensure_one("iptables", [27916, 27910])
+    assert "installed" in await firewall._ensure_one("iptables", [("udp", 27916), ("udp", 27910), ("tcp", 27910)])
     assert fake.chains["DOCKER-USER"][0] == "-A DOCKER-USER -j Q2PANEL"
     assert fake.chains["Q2PANEL"][0] == "-A Q2PANEL -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"
-    assert fake.chains["Q2PANEL"][1].endswith("--ctorigdstport 27910 -j ACCEPT")
+    assert fake.chains["Q2PANEL"][1] == "-A Q2PANEL -p tcp -m conntrack --ctstate NEW,ESTABLISHED --ctorigdstport 27910 -j ACCEPT"
+    assert fake.chains["Q2PANEL"][2].startswith("-A Q2PANEL -p udp ") and "27910" in fake.chains["Q2PANEL"][2]
     assert fake.chains["Q2PANEL"][-2:] == ["-A Q2PANEL -i ens3 -j DROP", "-A Q2PANEL -j RETURN"]
-    assert await firewall._ensure_one("iptables", [27910, 27916]) == "iptables: ok"
+    assert await firewall._ensure_one("iptables", [("tcp", 27910), ("udp", 27910), ("udp", 27916)]) == "iptables: ok"
     # the old helper re-inserts itself on top after a Docker restart
     fake.chains["DOCKER-USER"].insert(0, "-A DOCKER-USER -j Q2PRO-DOCKER")
-    await firewall._ensure_one("iptables", [27910, 27916])
+    await firewall._ensure_one("iptables", [("tcp", 27910), ("udp", 27910), ("udp", 27916)])
     assert fake.chains["DOCKER-USER"][0] == "-A DOCKER-USER -j Q2PANEL"
     assert fake.chains["DOCKER-USER"].count("-A DOCKER-USER -j Q2PANEL") == 1

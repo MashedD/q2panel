@@ -2,7 +2,8 @@
 
 Our Q2PANEL chain is kept as the first rule of DOCKER-USER:
   - replies to container traffic are accepted,
-  - the UDP ports of panel-managed servers are accepted,
+  - the ports panel-managed servers publish are accepted (UDP game ports, TCP
+    for MVD/GTV relays when sv_mvd_enable is 2),
   - any other new connection arriving on the public interface is dropped, so a
     container port published by mistake is not reachable from the internet,
   - everything else (container egress, local traffic) returns to Docker's rules.
@@ -25,13 +26,14 @@ async def _cmd(*args: str) -> tuple[int, str]:
     return process.returncode, out.decode(errors="replace")
 
 
-async def _ensure_one(binary: str, ports: list[int]) -> str:
+async def _ensure_one(binary: str, ports: list[tuple[str, int]]) -> str:
     code, _ = await _cmd(binary, "-w", "-n", "-L", "DOCKER-USER")
     if code != 0:
         return f"{binary}: no DOCKER-USER chain, skipped"
     await _cmd(binary, "-w", "-N", CHAIN)
     desired = [f"-A {CHAIN} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"]
-    desired += [f"-A {CHAIN} -p udp -m conntrack --ctstate NEW,ESTABLISHED --ctorigdstport {p} -j ACCEPT" for p in sorted(set(ports))]
+    desired += [f"-A {CHAIN} -p {proto} -m conntrack --ctstate NEW,ESTABLISHED --ctorigdstport {p} -j ACCEPT"
+                for proto, p in sorted(set(ports))]
     wan = await wan_interface(binary)
     if wan:
         desired.append(f"-A {CHAIN} -i {wan} -j DROP")
@@ -47,7 +49,7 @@ async def _ensure_one(binary: str, ports: list[int]) -> str:
         while (await _cmd(binary, "-w", "-D", "DOCKER-USER", "-j", CHAIN))[0] == 0:
             pass
         await _cmd(binary, "-w", "-I", "DOCKER-USER", "1", "-j", CHAIN)
-        return f"{binary}: hook (re)installed for ports {sorted(set(ports))}"
+        return f"{binary}: hook (re)installed for ports {', '.join(f'{p}/{proto}' for proto, p in sorted(set(ports)))}"
     return f"{binary}: ok"
 
 
@@ -63,7 +65,7 @@ async def wan_interface(binary: str = "iptables") -> str | None:
     return None
 
 
-async def ensure(ports: list[int]) -> list[str]:
+async def ensure(ports: list[tuple[str, int]]) -> list[str]:
     if os.geteuid() != 0 or not shutil.which("iptables"):
         return ["firewall: not root or no iptables, skipped"]
     results = [await _ensure_one("iptables", ports)]
