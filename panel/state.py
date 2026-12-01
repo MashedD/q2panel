@@ -69,13 +69,10 @@ def host_spec(db: Session, host: Host) -> render.HostSpec:
 
 
 def seed_templates(db: Session) -> None:
-    """Create the built-in templates once (they can be edited or deleted afterwards)."""
+    """Create the templates from content/templates.yaml once (they can be edited or deleted afterwards)."""
+    from . import content
+
     if db.exec(select(Template)).first():
         return
-    for item in catalog.templates():
-        template = Template(name=item["name"], mod=item["mod"], description=item.get("description", ""))
-        db.add(template)
-        db.flush()
-        cvars = {k: {"value": str(v), "flag": "set"} for k, v in item.get("cvars", {}).items()}
-        db.add(Layer(kind="template", ref=str(template.id), data={"cvars": cvars, "commands": []}))
+    content.add_templates(db, content.load_templates())
     db.commit()

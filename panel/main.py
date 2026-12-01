@@ -19,6 +19,7 @@ from . import bootstrap as bootstrap_mod
 from . import config
 from .config import LEGACY_REPO, WEB_BUILD
 from .models import Host, HostBase, HostPublic, session
+from .models import engine as models_engine
 from .tunnels import AgentUnavailable
 from .tunnels import manager as tunnels
 
@@ -61,6 +62,11 @@ async def _backup_loop():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    from . import content
+
+    with Session(models_engine()) as db:
+        for line in content.seed_if_empty(db):
+            print(f"q2panel: {line}")
     task = asyncio.get_running_loop().create_task(_backup_loop())
     yield
     task.cancel()

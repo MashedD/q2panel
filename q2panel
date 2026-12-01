@@ -5,6 +5,8 @@
 # q2panel open       open the panel in the browser (when it already runs, e.g. as a service)
 # q2panel install    run the panel in the background on login (systemd user service) + app menu entry
 # q2panel uninstall  undo `install`
+# q2panel export [dir]             write templates, cvar layers and mod files to content/ (for git)
+# q2panel import [dir] [--replace] load content/ into the panel database
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 here=$(pwd)
@@ -14,6 +16,9 @@ token_file=${Q2PANEL_TOKEN_FILE:-$HOME/.config/q2panel/token}
 url() { printf 'http://127.0.0.1:%s/login?token=%s' "$port" "$(cat "$token_file")"; }
 
 case ${1:-} in
+export|import)
+    exec uv run --quiet python -m panel.content "$@"
+    ;;
 open)
     xdg-open "$(url)" >/dev/null 2>&1 &
     exit 0

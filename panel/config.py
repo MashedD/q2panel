@@ -7,6 +7,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("Q2PANEL_DATA", Path.home() / ".local/share/q2panel"))
 KEY_FILE = Path(os.environ.get("Q2PANEL_KEY", Path.home() / ".config/q2panel/key"))
 WEB_BUILD = PROJECT_ROOT / "web" / "build"
+CONTENT_DIR = Path(os.environ.get("Q2PANEL_CONTENT", PROJECT_ROOT / "content"))
 LEGACY_REPO = Path(os.environ.get("Q2PANEL_LEGACY", PROJECT_ROOT.parent / "quake2-server"))
 AGENT_REMOTE_PORT = 7070
 TOKEN_FILE = Path(os.environ.get("Q2PANEL_TOKEN_FILE", KEY_FILE.parent / "token"))

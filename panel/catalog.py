@@ -1,4 +1,4 @@
-"""Read-only knowledge from catalog/: components, cvar definitions, built-in templates."""
+"""Read-only knowledge from catalog/: components and cvar definitions."""
 from __future__ import annotations
 
 from functools import cache
@@ -59,11 +59,6 @@ def row_sort_key(row: dict) -> tuple:
 def cvars_for(mod: str) -> list[dict]:
     """Engine cvars plus the mod's own."""
     return [c for c in cvars().values() if "q2pro" in c["components"] or mod in c["components"]]
-
-
-@cache
-def templates() -> list[dict]:
-    return yaml.safe_load((CATALOG / "templates.yaml").read_text())["templates"]
 
 
 def validate(name: str, value: str) -> str | None:

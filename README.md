@@ -34,6 +34,23 @@ Data:
 - **Passwords** are generated per server, stored encrypted, and rendered into a separate 0600 `secrets.cfg`.
 - Each server gets one flattened `server.cfg`. The *Preview cfg* tab shows exactly what goes to the VPS.
 
+## Content in the repo
+
+`content/` holds the shareable part of the panel: templates (`templates.yaml`), the global and per-mod cvar
+layers (`layers.yaml`) and the shared mod files (`files/<mod>/<path>`). Hosts, servers and passwords stay in the
+database only.
+
+```sh
+./q2panel export                # database -> content/ (mirrors it: files deleted in the panel are removed)
+git diff content/               # review, then commit
+./q2panel import                # content/ -> database (adds/updates; backs up the database first)
+./q2panel import --replace      # ...and also deletes templates/files that are not in content/
+```
+
+A new, empty panel loads `content/` on its first start. Changes from an import reach the servers with the next
+**Deploy**. The repo is public: the export refuses secret cvars (the `secrets` list in `catalog/mods.yaml`), but
+anything else you put in a mod file becomes public.
+
 ## First VPS
 
 1. **Hosts**: add the VPS, or import it from `../quake2-server/.q2/hosts.json`.
