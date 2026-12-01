@@ -40,7 +40,7 @@ components:
 secrets:
   rcon_password: {desc: Full remote console access., generate: true}
   sv_reserved_password: {desc: Lets a player use one of the reserved slots (sv_reserved_slots)., generate: true}
-  g_admin_password: {desc: In-game admin login for the mod (votes, kicks, match control)., generate: true}
+  g_admin_password: {desc: "In-game admin login for the mod (votes, kicks, match control).", generate: true}
   lrcon_password: {desc: Limited rcon; only commands allowed by addlrconcmd., generate: true}
   sv_password: {desc: Password required to join. Leave empty for a public server., generate: false}
   g_stats_url: {desc: q2stats upload URL., generate: false}
