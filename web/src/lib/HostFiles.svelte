@@ -243,12 +243,12 @@
 	}
 	.box {
 		border: 1px solid var(--line);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 10px 12px;
 	}
 	.drop {
 		border: 2px dashed var(--line);
-		border-radius: 12px;
+		border-radius: var(--radius);
 		padding: 18px;
 		display: flex;
 		flex-direction: column;

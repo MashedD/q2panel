@@ -71,9 +71,10 @@
 		width: auto;
 	}
 	.live {
-		background: #111;
-		color: #d8d8d0;
-		border-radius: 10px;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		color: var(--text);
+		border-radius: var(--radius);
 		padding: 12px;
 		height: 62vh;
 		overflow: auto;
@@ -82,10 +83,10 @@
 		margin: 0;
 	}
 	.live .bad {
-		color: #ff8a80;
+		color: var(--bad);
 	}
 	.live .chat {
-		color: #b6e3a3;
+		color: var(--accent);
 	}
 	.small {
 		font-size: 12px;

@@ -63,7 +63,7 @@
 	.layers a {
 		padding: 5px 12px;
 		border: 1px solid var(--line);
-		border-radius: 99px;
+		border-radius: var(--radius);
 		color: var(--muted);
 		text-decoration: none;
 	}

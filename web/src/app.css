@@ -1,44 +1,59 @@
+/* Quake II Strogg palette from the desktop theme in dotfiles. */
 :root {
-	--bg: #f5f5f2;
-	--panel: #ffffff;
-	--card: #ffffff;
-	--line: #e2e1dc;
-	--hover: #efeee9;
-	--text: #1d1d1b;
-	--muted: #6b6a64;
-	--accent: #b5541b;
-	--accent-soft: #f6e5da;
-	--ok: #2f7d32;
-	--warn: #a86b00;
-	--bad: #b3261e;
-	color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #141413;
-		--panel: #1b1b1a;
-		--card: #201f1e;
-		--line: #2f2e2c;
-		--hover: #282725;
-		--text: #ecebe6;
-		--muted: #9a988f;
-		--accent: #e07a3a;
-		--accent-soft: #3a2619;
-		--ok: #6cc070;
-		--warn: #e0a940;
-		--bad: #ef6b62;
-		color-scheme: dark;
-	}
+	--bg: #101718;
+	--panel: #192320;
+	--card: #1b2522;
+	--line: #4e6154;
+	--hover: #304037;
+	--text: #c4d0c8;
+	--muted: #9aa9a4;
+	--accent: #b8df79;
+	--accent-edge: #92b957;
+	--accent-soft: #29372e;
+	--highlight: #788879;
+	--shadow: #080d0c;
+	--ok: var(--accent);
+	--warn: #f0ba5b;
+	--bad: #e99b89;
+	--radius: 3px;
+	--mono: 'Liberation Mono', 'Courier New', monospace;
+	--steel: linear-gradient(180deg, var(--hover), var(--panel));
+	--bevel: inset 0 1px var(--highlight), inset 0 -1px var(--shadow);
+	color-scheme: dark;
+	accent-color: var(--accent-edge);
 }
 body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--text);
-	font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font: 14px/1.5 'Liberation Sans', system-ui, sans-serif;
+}
+h1,
+h2,
+h3 {
+	font-family: var(--mono);
+	color: var(--accent);
 }
 h1 {
-	font-size: 22px;
-	margin: 0 0 4px;
+	font-size: clamp(22px, 3vw, 30px);
+	margin: 0 0 6px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--accent-edge);
+}
+a {
+	color: var(--accent);
+	text-underline-offset: 0.18em;
+}
+a:hover {
+	color: var(--warn);
+}
+:focus-visible {
+	outline: 2px solid var(--warn);
+	outline-offset: 2px;
+}
+::selection {
+	background: var(--accent);
+	color: var(--bg);
 }
 .sub {
 	color: var(--muted);
@@ -47,26 +62,37 @@ h1 {
 .card {
 	background: var(--card);
 	border: 1px solid var(--line);
-	border-radius: 12px;
+	border-radius: var(--radius);
+	box-shadow: var(--bevel);
 	padding: 16px;
 }
 button,
 .btn {
 	font: inherit;
 	border: 1px solid var(--line);
-	background: var(--panel);
+	background: var(--steel);
+	box-shadow: var(--bevel);
 	color: var(--text);
 	padding: 6px 12px;
-	border-radius: 8px;
+	border-radius: var(--radius);
 	cursor: pointer;
 }
-button:hover:not(:disabled) {
+.btn {
+	display: inline-block;
+	text-decoration: none;
+}
+button:hover:not(:disabled),
+.btn:hover {
 	background: var(--hover);
 }
 button.primary {
 	background: var(--accent);
-	border-color: var(--accent);
-	color: #fff;
+	border-color: var(--accent-edge);
+	color: var(--bg);
+	box-shadow: none;
+}
+button.primary:hover:not(:disabled) {
+	background: var(--accent-edge);
 }
 button.danger {
 	color: var(--bad);
@@ -82,7 +108,7 @@ select {
 	background: var(--bg);
 	color: var(--text);
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: var(--radius);
 	padding: 6px 9px;
 	box-sizing: border-box;
 	width: 100%;
@@ -105,15 +131,17 @@ td {
 	border-bottom: 1px solid var(--line);
 }
 th {
-	color: var(--muted);
-	font-weight: 500;
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-family: var(--mono);
+	font-weight: 700;
 	font-size: 12px;
 }
 .badge {
 	display: inline-block;
 	padding: 1px 8px;
-	border-radius: 99px;
-	font-size: 12px;
+	border-radius: var(--radius);
+	font: 12px/1.5 var(--mono);
 	border: 1px solid currentColor;
 }
 .ok {
@@ -132,10 +160,15 @@ th {
 	color: var(--bad);
 	white-space: pre-wrap;
 }
+pre,
+code,
+kbd {
+	font-family: var(--mono);
+}
 pre.log {
 	background: var(--bg);
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: var(--radius);
 	padding: 10px;
 	max-height: 320px;
 	overflow: auto;

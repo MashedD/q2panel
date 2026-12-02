@@ -170,7 +170,7 @@
 	}
 	.server {
 		border: 1px solid var(--line);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 12px;
 		display: flex;
 		flex-direction: column;

@@ -1,5 +1,6 @@
 <script>
 	import { page } from '$app/state';
+	import { assets } from '$app/paths';
 	import '../app.css';
 
 	let { children } = $props();
@@ -17,10 +18,17 @@
 
 <div class="shell">
 	<aside>
-		<div class="brand">Q2 <span>Panel</span></div>
+		<div class="brand">
+			<img src="{assets}/favicon.svg" alt="" width="32" height="32" />
+			Q2 Panel
+		</div>
 		<nav>
 			{#each nav as item}
-				<a href={item.href} class:active={page.url.pathname.startsWith(item.href)}>
+				<a
+					href={item.href}
+					class:active={page.url.pathname === item.href || page.url.pathname.startsWith(item.href + '/')}
+					aria-current={page.url.pathname === item.href ? 'page' : undefined}
+				>
 					<span class="icon" aria-hidden="true">{item.icon}</span>{item.label}
 				</a>
 			{/each}
@@ -38,36 +46,41 @@
 		min-height: 100vh;
 	}
 	aside {
-		background: var(--panel);
+		background: linear-gradient(180deg, var(--panel), var(--bg));
 		border-right: 1px solid var(--line);
 		padding: 18px 12px;
 		position: sticky;
 		top: 0;
 		height: 100vh;
+		overflow-y: auto;
 		box-sizing: border-box;
 	}
 	.brand {
-		font-weight: 800;
-		font-size: 20px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font: bold 20px var(--mono);
+		text-transform: uppercase;
 		letter-spacing: 0.04em;
-		padding: 0 10px 18px;
+		padding: 8px;
+		margin-bottom: 16px;
+		border: 1px solid var(--line);
+		background: var(--steel);
+		box-shadow: var(--bevel);
 		color: var(--accent);
-	}
-	.brand span {
-		color: var(--text);
-		font-weight: 500;
 	}
 	nav {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 4px;
 	}
 	nav a {
 		display: flex;
 		gap: 10px;
 		align-items: center;
 		padding: 9px 10px;
-		border-radius: 8px;
+		border: 1px solid transparent;
+		border-radius: var(--radius);
 		color: var(--muted);
 		text-decoration: none;
 	}
@@ -77,7 +90,10 @@
 	}
 	nav a.active {
 		background: var(--accent-soft);
-		color: var(--text);
+		border-color: var(--line);
+		border-inline-start: 3px solid var(--accent-edge);
+		padding-inline-start: 8px;
+		color: var(--accent);
 	}
 	.icon {
 		width: 18px;
@@ -95,6 +111,8 @@
 		aside {
 			position: static;
 			height: auto;
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
 		}
 		nav {
 			flex-direction: row;

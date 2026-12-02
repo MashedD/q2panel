@@ -240,7 +240,7 @@
 	}
 	.box {
 		border: 1px solid var(--line);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		padding: 10px 12px;
 	}
 	.job pre {
@@ -284,7 +284,7 @@
 	.diff {
 		background: var(--bg);
 		border: 1px solid var(--line);
-		border-radius: 8px;
+		border-radius: var(--radius);
 		padding: 10px;
 		max-height: 60vh;
 		overflow: auto;

@@ -72,9 +72,10 @@
 		margin-bottom: 8px;
 	}
 	.console {
-		background: #111;
-		color: #d8d8d0;
-		border-radius: 10px;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		color: var(--text);
+		border-radius: var(--radius);
 		padding: 12px;
 		height: 50vh;
 		overflow: auto;
@@ -83,10 +84,10 @@
 		white-space: pre-wrap;
 	}
 	.console .cmd {
-		color: #f0b37e;
+		color: var(--warn);
 	}
 	.console .err {
-		color: #ff8a80;
+		color: var(--bad);
 	}
 	.input {
 		font-family: ui-monospace, monospace;

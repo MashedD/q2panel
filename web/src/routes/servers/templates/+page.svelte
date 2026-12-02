@@ -123,7 +123,7 @@
 	.values code {
 		background: var(--bg);
 		border: 1px solid var(--line);
-		border-radius: 6px;
+		border-radius: var(--radius);
 		padding: 1px 6px;
 	}
 	.foot {

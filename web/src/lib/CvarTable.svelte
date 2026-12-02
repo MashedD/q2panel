@@ -176,7 +176,7 @@
 	}
 	.table {
 		border: 1px solid var(--line);
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--card);
 	}
 	.cvar {
